@@ -2,7 +2,7 @@ name: eddy
 description: A calm pocket in the turbulence. ADHD companion app.
 publish_to: none
 
-version: 0.2.0+4
+version: 0.2.0+5
 
 environment:
   sdk: '>=3.0.0 <4.0.0'

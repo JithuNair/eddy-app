@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import '../../journal/providers/drive_backup_provider.dart';
 import '../models/reminder.dart';
 import '../services/notification_service.dart';
 
@@ -7,8 +8,9 @@ const _boxName = 'reminders';
 
 class RemindersNotifier extends StateNotifier<List<Reminder>> {
   late Box _box;
+  final Ref _ref;
 
-  RemindersNotifier() : super([]) {
+  RemindersNotifier(this._ref) : super([]) {
     _load();
   }
 
@@ -25,10 +27,18 @@ class RemindersNotifier extends StateNotifier<List<Reminder>> {
   static int _byTime(Reminder a, Reminder b) =>
       (a.hour * 60 + a.minute).compareTo(b.hour * 60 + b.minute);
 
+  /// Backup to Drive in the background (fire-and-forget, same as Momentum).
+  void _backup() {
+    _ref
+        .read(driveBackupServiceProvider)
+        .backupReminders(state.map((r) => r.toJson()).toList());
+  }
+
   Future<void> add(Reminder reminder) async {
     _box.put(reminder.id, reminder.toJsonString());
     state = [...state, reminder]..sort(_byTime);
     await NotificationService.instance.schedule(reminder);
+    _backup();
   }
 
   Future<void> update(Reminder reminder) async {
@@ -36,6 +46,7 @@ class RemindersNotifier extends StateNotifier<List<Reminder>> {
     state = state.map((r) => r.id == reminder.id ? reminder : r).toList()
       ..sort(_byTime);
     await NotificationService.instance.schedule(reminder);
+    _backup();
   }
 
   Future<void> toggle(String id) async {
@@ -48,9 +59,10 @@ class RemindersNotifier extends StateNotifier<List<Reminder>> {
     await NotificationService.instance.cancel(r);
     _box.delete(id);
     state = state.where((r) => r.id != id).toList();
+    _backup();
   }
 }
 
 final remindersProvider =
     StateNotifierProvider<RemindersNotifier, List<Reminder>>(
-        (ref) => RemindersNotifier());
+        (ref) => RemindersNotifier(ref));

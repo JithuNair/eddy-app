@@ -320,6 +320,59 @@ class DriveBackupService {
     }
   }
 
+  // ── Reminders backup / restore ────────────────────────────────────────────
+
+  static const _remindersFileName = 'reminders.json';
+
+  Future<void> backupReminders(List<dynamic> reminders) async {
+    try {
+      final api = await _driveApi();
+      if (api == null) return;
+
+      // reminders is a list of Reminder.toJson() maps.
+      final jsonBytes = utf8.encode(jsonEncode(reminders));
+      final stream = Stream.value(jsonBytes);
+      final media = drive.Media(stream, jsonBytes.length,
+          contentType: 'application/json');
+
+      final existing = await _findFile(api, _remindersFileName);
+      if (existing != null) {
+        await api.files.update(drive.File(), existing, uploadMedia: media);
+      } else {
+        final meta = drive.File()
+          ..name = _remindersFileName
+          ..parents = ['appDataFolder'];
+        await api.files.create(meta, uploadMedia: media);
+      }
+    } catch (e) {
+      if (kDebugMode) dev.log('[DriveBackup] backupReminders error: $e');
+    }
+  }
+
+  /// Returns the raw JSON list from Drive, or null if not found.
+  Future<List<Map<String, dynamic>>?> restoreReminders() async {
+    try {
+      final api = await _driveApi();
+      if (api == null) return null;
+
+      final fileId = await _findFile(api, _remindersFileName);
+      if (fileId == null) return null;
+
+      final media = await api.files
+          .get(fileId, downloadOptions: drive.DownloadOptions.fullMedia)
+          as drive.Media;
+
+      final bytes = await _collectBytes(media);
+      if (bytes.isEmpty) return null;
+
+      final json = jsonDecode(utf8.decode(bytes)) as List<dynamic>;
+      return json.cast<Map<String, dynamic>>();
+    } catch (e) {
+      if (kDebugMode) dev.log('[DriveBackup] restoreReminders error: $e');
+      return null;
+    }
+  }
+
   /// Delete a media file from Drive.
   Future<void> deleteMediaFile(String localPath) async {
     try {

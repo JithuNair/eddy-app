@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../momentum/models/habit.dart';
+import '../../reminders/models/reminder.dart';
+import '../../reminders/services/notification_service.dart';
 import '../services/drive_backup_service.dart';
 
 // ── Singleton service ────────────────────────────────────────────────────────
@@ -112,6 +114,20 @@ class RestoreNotifier extends StateNotifier<RestoreStatus> {
         for (final json in habitJsonList) {
           final habit = Habit.fromJson(json);
           await habitsBox.put(habit.id, habit.toJsonString());
+        }
+      }
+    }
+
+    // Also restore reminders if the reminders box is empty, and re-register
+    // their alarms so they fire without needing an app restart.
+    final remindersBox = await Hive.openBox('reminders');
+    if (remindersBox.isEmpty) {
+      final reminderJsonList = await _service.restoreReminders();
+      if (reminderJsonList != null && reminderJsonList.isNotEmpty) {
+        for (final json in reminderJsonList) {
+          final reminder = Reminder.fromJson(json);
+          await remindersBox.put(reminder.id, reminder.toJsonString());
+          await NotificationService.instance.schedule(reminder);
         }
       }
     }
