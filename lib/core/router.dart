@@ -4,6 +4,8 @@ import '../features/regulate/screens/regulate_screen.dart';
 import '../features/regulate/screens/physiological_sigh_screen.dart';
 import '../features/regulate/screens/box_breathing_screen.dart';
 import '../features/regulate/screens/grounding_screen.dart';
+import '../features/regulate/screens/labour_breathing_screen.dart';
+import '../features/reminders/screens/reminders_screen.dart';
 import '../features/focus/screens/focus_screen.dart';
 import '../features/focus/screens/focus_timer_screen.dart';
 import '../features/momentum/screens/momentum_screen.dart';
@@ -39,6 +41,11 @@ final appRouter = GoRouter(
               pageBuilder: (context, state) =>
                   _slide(const GroundingScreen()),
             ),
+            GoRoute(
+              path: 'labour',
+              pageBuilder: (context, state) =>
+                  _slide(const LabourBreathingScreen()),
+            ),
           ],
         ),
         GoRoute(
@@ -62,6 +69,10 @@ final appRouter = GoRouter(
                   _slide(const MomentumTrackerScreen()),
             ),
           ],
+        ),
+        GoRoute(
+          path: '/reminders',
+          pageBuilder: (context, state) => _fade(const RemindersScreen()),
         ),
         GoRoute(
           path: '/journal',

@@ -45,6 +45,14 @@ const List<SoundOption> kBundledSounds = [
     iconAsset: 'assets/icons/focus_sounds/rain.png',
   ),
   SoundOption(
+    id: 'nature',
+    label: 'Nature',
+    emoji: '❋',
+    source: SoundSource.asset,
+    assetPath: 'assets/audio/nature.mp3',
+    iconAsset: 'assets/icons/focus_sounds/nature.png',
+  ),
+  SoundOption(
     id: 'cafe',
     label: 'Café',
     emoji: '⌂',

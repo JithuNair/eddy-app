@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -523,6 +524,44 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
   }
 }
 
+// ── Sentence capitalization ───────────────────────────────────────────────────
+//
+// The OS keyboard's sentence capitalization is unreliable inside Flutter
+// fields, so enforce it here: uppercase the first letter of the text, of
+// every new line, and of every sentence (after . ! ? followed by a space).
+class _LineCapFormatter extends TextInputFormatter {
+  static const _terminators = {'.', '!', '?'};
+
+  @override
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    final text = newValue.text;
+    if (text.isEmpty) return newValue;
+
+    final chars = text.split('');
+    var capNext = true;
+    var afterTerminator = false;
+    for (var i = 0; i < chars.length; i++) {
+      final ch = chars[i];
+      if (ch == '\n') {
+        capNext = true;
+        afterTerminator = false;
+      } else if (_terminators.contains(ch)) {
+        afterTerminator = true;
+      } else if (ch.trim().isEmpty) {
+        if (afterTerminator) capNext = true;
+      } else {
+        if (capNext) chars[i] = ch.toUpperCase();
+        capNext = false;
+        afterTerminator = false;
+      }
+    }
+    final result = chars.join();
+    if (result == text) return newValue;
+    return newValue.copyWith(text: result);
+  }
+}
+
 // ── Reusable text field ────────────────────────────────────────────────────────
 
 class _Field extends StatelessWidget {
@@ -569,6 +608,11 @@ class _Field extends StatelessWidget {
           focusNode: focusNode,
           style: style ?? TextStyle(fontSize: 15, color: c.textPrimary),
           keyboardType: keyboardType,
+          textCapitalization: keyboardType == TextInputType.url
+              ? TextCapitalization.none
+              : TextCapitalization.sentences,
+          inputFormatters:
+              keyboardType == TextInputType.url ? null : [_LineCapFormatter()],
           minLines: minLines,
           maxLines: maxLines,
           decoration: InputDecoration(

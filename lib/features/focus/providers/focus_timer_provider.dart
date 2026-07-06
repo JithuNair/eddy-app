@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'sound_provider.dart';
 
 enum FocusPhase { idle, running, done }
 
@@ -43,8 +44,9 @@ class FocusTimerState {
 
 class FocusTimerNotifier extends StateNotifier<FocusTimerState> {
   Timer? _ticker;
+  final Ref _ref;
 
-  FocusTimerNotifier()
+  FocusTimerNotifier(this._ref)
       : super(const FocusTimerState(
           durationMinutes: 25,
           elapsedSeconds: 0,
@@ -71,6 +73,8 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState> {
           elapsedSeconds: state.totalSeconds,
           phase: FocusPhase.done,
         );
+        // Ambient sound must never outlive the session.
+        _ref.read(soundProvider.notifier).stop();
       } else {
         state = state.copyWith(elapsedSeconds: next);
       }
@@ -101,4 +105,4 @@ class FocusTimerNotifier extends StateNotifier<FocusTimerState> {
 
 final focusTimerProvider =
     StateNotifierProvider<FocusTimerNotifier, FocusTimerState>(
-        (ref) => FocusTimerNotifier());
+        (ref) => FocusTimerNotifier(ref));

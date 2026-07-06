@@ -9,6 +9,14 @@
     <uses-permission android:name="android.permission.USE_FINGERPRINT"/>
     <!-- Music links -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Keep audio alive when screen locks -->
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <!-- Reminders: exact alarms + notifications + vibration -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
         android:label="eddy"
         android:name="${applicationName}"
@@ -44,6 +52,18 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Reminders: reschedule notifications after reboot -->
+        <receiver android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
         <!-- FileProvider for image_picker (camera capture temp files) -->
         <provider
             android:name="androidx.core.content.FileProvider"

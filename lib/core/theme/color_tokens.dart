@@ -19,6 +19,8 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
   final Color momentumSubtle;
   final Color journal;
   final Color journalSubtle;
+  final Color reminders;
+  final Color remindersSubtle;
   final Color mistBlue;
 
   const ColorTokens({
@@ -38,6 +40,8 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     required this.momentumSubtle,
     required this.journal,
     required this.journalSubtle,
+    required this.reminders,
+    required this.remindersSubtle,
     required this.mistBlue,
   });
 
@@ -58,6 +62,8 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     momentumSubtle: Color(0xFF2D1510),
     journal: Color(0xFF85A8F5),
     journalSubtle: Color(0xFF101A35),
+    reminders: Color(0xFFF5C877),
+    remindersSubtle: Color(0xFF2B2110),
     mistBlue: Color(0xFF7EB6FF),
   );
 
@@ -78,6 +84,8 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     momentumSubtle: Color(0xFFFDECEA),
     journal: Color(0xFF5B82E8),
     journalSubtle: Color(0xFFEAEFFD),
+    reminders: Color(0xFFD9A13B),
+    remindersSubtle: Color(0xFFFBF3E0),
     mistBlue: Color(0xFF4F8DFF),
   );
 
@@ -88,7 +96,8 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     Color? textSecondary, Color? textMuted, Color? regulate,
     Color? regulateSubtle, Color? focus, Color? focusSubtle,
     Color? momentum, Color? momentumSubtle,
-    Color? journal, Color? journalSubtle, Color? mistBlue,
+    Color? journal, Color? journalSubtle,
+    Color? reminders, Color? remindersSubtle, Color? mistBlue,
   }) {
     return ColorTokens(
       background: background ?? this.background,
@@ -107,6 +116,8 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
       momentumSubtle: momentumSubtle ?? this.momentumSubtle,
       journal: journal ?? this.journal,
       journalSubtle: journalSubtle ?? this.journalSubtle,
+      reminders: reminders ?? this.reminders,
+      remindersSubtle: remindersSubtle ?? this.remindersSubtle,
       mistBlue: mistBlue ?? this.mistBlue,
     );
   }
@@ -131,6 +142,8 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
       momentumSubtle: Color.lerp(momentumSubtle, other.momentumSubtle, t)!,
       journal: Color.lerp(journal, other.journal, t)!,
       journalSubtle: Color.lerp(journalSubtle, other.journalSubtle, t)!,
+      reminders: Color.lerp(reminders, other.reminders, t)!,
+      remindersSubtle: Color.lerp(remindersSubtle, other.remindersSubtle, t)!,
       mistBlue: Color.lerp(mistBlue, other.mistBlue, t)!,
     );
   }

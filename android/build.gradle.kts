@@ -19,6 +19,9 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
+// Align Java and Kotlin JVM targets across all plugin subprojects
+// (some plugins ship mismatched Java/Kotlin targets, which fails the build).
+
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }

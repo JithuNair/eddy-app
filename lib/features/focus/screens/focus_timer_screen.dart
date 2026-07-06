@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/color_tokens.dart';
@@ -17,6 +18,15 @@ class FocusTimerScreen extends ConsumerWidget {
     final timer = ref.watch(focusTimerProvider);
     final sound = ref.watch(soundProvider);
     final c = context.colors;
+
+    // Session over: fade the ambient sound out and let the user know.
+    ref.listen<FocusTimerState>(focusTimerProvider, (prev, next) {
+      if (prev?.phase != FocusPhase.done && next.phase == FocusPhase.done) {
+        ref.read(soundProvider.notifier).stop();
+        HapticFeedback.heavyImpact();
+        SystemSound.play(SystemSoundType.alert);
+      }
+    });
 
     if (timer.phase == FocusPhase.done) {
       return _DoneView(intention: timer.intention, ref: ref);

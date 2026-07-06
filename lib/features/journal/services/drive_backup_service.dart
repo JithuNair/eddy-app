@@ -38,12 +38,10 @@ class DriveBackupService {
 
   Future<bool> signInInteractive() async {
     try {
+      // The Drive appData scope is already requested via the GoogleSignIn
+      // constructor — no separate requestScopes call needed (a second
+      // consent flow here breaks sign-in on some devices).
       final account = await _googleSignIn.signIn();
-      if (account != null) {
-        // Request scope once after successful interactive sign-in.
-        await _googleSignIn
-            .requestScopes([drive.DriveApi.driveAppdataScope]);
-      }
       return account != null;
     } catch (_) {
       return false;

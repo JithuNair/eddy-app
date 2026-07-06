@@ -65,10 +65,158 @@ class RegulateScreen extends StatelessWidget {
                     subtle: c.regulateSubtle,
                     onTap: () => context.go('/regulate/grounding'),
                   ).animate().fadeIn(delay: 240.ms, duration: 400.ms).slideY(begin: 0.04, end: 0),
+
+                  // ── Labour breathing — separate, warmer section ────────────
+                  const SizedBox(height: 32),
+                  const _LabourSectionHeader()
+                      .animate()
+                      .fadeIn(delay: 320.ms, duration: 400.ms),
+                  const SizedBox(height: 14),
+                  const _LabourCard()
+                      .animate()
+                      .fadeIn(delay: 400.ms, duration: 400.ms)
+                      .slideY(begin: 0.04, end: 0),
                 ]),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Labour section ─────────────────────────────────────────────────────────────
+// Warmer palette than the ADHD tools — different context, different user.
+
+class _LabourSectionHeader extends StatelessWidget {
+  const _LabourSectionHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final warm = Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFD4A8CF)
+        : const Color(0xFFA678A0);
+    return Row(
+      children: [
+        Text('FOR LABOUR',
+            style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.2,
+                color: warm)),
+        const SizedBox(width: 12),
+        Expanded(
+            child: Divider(color: c.border.withValues(alpha: 0.6), height: 1)),
+      ],
+    );
+  }
+}
+
+class _LabourCard extends StatefulWidget {
+  const _LabourCard();
+
+  @override
+  State<_LabourCard> createState() => _LabourCardState();
+}
+
+class _LabourCardState extends State<_LabourCard> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final warm = isDark ? const Color(0xFFD4A8CF) : const Color(0xFFA678A0);
+    final warmSubtle =
+        isDark ? const Color(0xFF261B2E) : const Color(0xFFF6EDF5);
+
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) {
+        setState(() => _pressed = false);
+        context.go('/regulate/labour');
+      },
+      onTapCancel: () => setState(() => _pressed = false),
+      child: AnimatedScale(
+        scale: _pressed ? 0.97 : 1.0,
+        duration: const Duration(milliseconds: 120),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                warm.withValues(alpha: _pressed ? 0.14 : 0.09),
+                c.surface,
+              ],
+            ),
+            borderRadius: EddyRadius.card,
+            border: Border.all(
+              color: _pressed
+                  ? warm.withValues(alpha: 0.4)
+                  : warm.withValues(alpha: 0.2),
+              width: 0.8,
+            ),
+            boxShadow: EddyGlow.card(c),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: warmSubtle,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(Icons.spa_rounded, color: warm, size: 24),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text('Labour Breathing',
+                              style:
+                                  Theme.of(context).textTheme.titleMedium),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: warm.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                                color: warm.withValues(alpha: 0.2),
+                                width: 0.5),
+                          ),
+                          child: Text('5 TECHNIQUES',
+                              style: EddyText.tag(warm)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text('Breathe through every stage',
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(color: warm.withValues(alpha: 0.85))),
+                    const SizedBox(height: 8),
+                    Text(
+                        'Guided rhythms from early labour to pushing, plus a contraction timer.',
+                        style: Theme.of(context).textTheme.bodyMedium),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

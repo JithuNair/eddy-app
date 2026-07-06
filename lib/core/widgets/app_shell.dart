@@ -26,6 +26,11 @@ class AppShell extends ConsumerWidget {
       path: '/momentum',
     ),
     _Tab(
+      label: 'Reminders',
+      icon: Icons.alarm_rounded,
+      path: '/reminders',
+    ),
+    _Tab(
       label: 'Journal',
       assetPath: 'assets/icons/nav/journal.png',
       path: '/journal',
@@ -36,13 +41,15 @@ class AppShell extends ConsumerWidget {
     '/regulate/sigh',
     '/regulate/box',
     '/regulate/grounding',
+    '/regulate/labour',
     '/focus/session',
   ];
 
   int _indexFor(String loc) {
     if (loc.startsWith('/focus')) return 1;
     if (loc.startsWith('/momentum')) return 2;
-    if (loc.startsWith('/journal')) return 3;
+    if (loc.startsWith('/reminders')) return 3;
+    if (loc.startsWith('/journal')) return 4;
     return 0;
   }
 
@@ -50,7 +57,7 @@ class AppShell extends ConsumerWidget {
       !_subRoutes.any((r) => loc.startsWith(r));
 
   Color _activeColor(int index, ColorTokens c) {
-    return [c.regulate, c.focus, c.momentum, c.journal][index];
+    return [c.regulate, c.focus, c.momentum, c.reminders, c.journal][index];
   }
 
   @override
@@ -189,12 +196,20 @@ class _NavBar extends StatelessWidget {
                           ),
                           child: Opacity(
                             opacity: selected ? 1.0 : 0.35,
-                            child: Image.asset(
-                              tab.assetPath,
-                              width: 24,
-                              height: 24,
-                              fit: BoxFit.contain,
-                            ),
+                            child: tab.assetPath != null
+                                ? Image.asset(
+                                    tab.assetPath!,
+                                    width: 24,
+                                    height: 24,
+                                    fit: BoxFit.contain,
+                                  )
+                                : Icon(
+                                    tab.icon,
+                                    size: 24,
+                                    color: selected
+                                        ? activeColor
+                                        : c.textSecondary,
+                                  ),
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -227,12 +242,15 @@ class _Tab {
   final String label;
 
   /// Path to the nav icon PNG under assets/icons/nav/.
-  final String assetPath;
+  /// Falls back to [icon] when null (no PNG asset yet).
+  final String? assetPath;
+  final IconData? icon;
   final String path;
 
   const _Tab({
     required this.label,
-    required this.assetPath,
+    this.assetPath,
+    this.icon,
     required this.path,
   });
 }

@@ -8,6 +8,7 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'core/theme/app_theme.dart';
 import 'core/router.dart';
 import 'core/providers/theme_provider.dart';
+import 'features/reminders/services/notification_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,6 +24,9 @@ void main() async {
 
   await Hive.initFlutter();
   await Hive.openBox('habits');
+  await Hive.openBox('reminders');
+
+  await NotificationService.instance.init();
 
   // Firebase — Analytics + Crashlytics
   await Firebase.initializeApp();
