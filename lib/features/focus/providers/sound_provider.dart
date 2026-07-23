@@ -45,10 +45,11 @@ class SoundNotifier extends StateNotifier<SoundState> {
   double _playerVolume = 0;
   Timer? _fadeTimer;
   Timer? _reconnectTimer;
+  Timer? _stableTimer;
   int _reconnectAttempts = 0;
   static const _fadeDuration = Duration(milliseconds: 1200);
   static const _fadeSteps = 24;
-  static const _maxReconnectAttempts = 5;
+  static const _maxReconnectAttempts = 8;
 
   SoundNotifier()
       : super(SoundState(
@@ -97,8 +98,12 @@ class SoundNotifier extends StateNotifier<SoundState> {
         return;
       }
       _reconnectAttempts++;
+      // Exponential backoff: 2s, 4s, 8s ... capped at 30s, so a longer
+      // network blip doesn't burn every attempt in seconds.
+      final delay =
+          Duration(seconds: (2 << (_reconnectAttempts - 1)).clamp(2, 30));
       _reconnectTimer?.cancel();
-      _reconnectTimer = Timer(const Duration(seconds: 2), () {
+      _reconnectTimer = Timer(delay, () {
         if (mounted && state.isPlaying) _startPlayback(fadeIn: false);
       });
     } else {
@@ -147,6 +152,13 @@ class SoundNotifier extends StateNotifier<SoundState> {
 
       if (mounted) {
         state = state.copyWith(isPlaying: true, isLoading: false);
+        // If the stream stays up for 20s, treat it as stable and forget
+        // past drops — otherwise routine radio hiccups eventually exhaust
+        // the retry budget mid-session.
+        _stableTimer?.cancel();
+        _stableTimer = Timer(const Duration(seconds: 20), () {
+          if (mounted && state.isPlaying) _reconnectAttempts = 0;
+        });
       }
     } catch (e) {
       if (mounted) {
@@ -228,6 +240,7 @@ class SoundNotifier extends StateNotifier<SoundState> {
   void dispose() {
     _fadeTimer?.cancel();
     _reconnectTimer?.cancel();
+    _stableTimer?.cancel();
     _player.dispose();
     super.dispose();
   }

@@ -33,7 +33,7 @@ const List<SoundOption> kBundledSounds = [
     label: 'Brown Noise',
     emoji: '◎',
     source: SoundSource.asset,
-    assetPath: 'assets/audio/brown_noise.mp3',
+    assetPath: 'assets/audio/brown_noise.ogg',
     iconAsset: 'assets/icons/focus_sounds/brown_noise.png',
   ),
   SoundOption(
@@ -41,7 +41,7 @@ const List<SoundOption> kBundledSounds = [
     label: 'Rain',
     emoji: '≋',
     source: SoundSource.asset,
-    assetPath: 'assets/audio/rain.mp3',
+    assetPath: 'assets/audio/rain.ogg',
     iconAsset: 'assets/icons/focus_sounds/rain.png',
   ),
   SoundOption(
@@ -49,7 +49,7 @@ const List<SoundOption> kBundledSounds = [
     label: 'Nature',
     emoji: '❋',
     source: SoundSource.asset,
-    assetPath: 'assets/audio/nature.mp3',
+    assetPath: 'assets/audio/nature.ogg',
     iconAsset: 'assets/icons/focus_sounds/nature.png',
   ),
   SoundOption(
@@ -57,7 +57,7 @@ const List<SoundOption> kBundledSounds = [
     label: 'Café',
     emoji: '⌂',
     source: SoundSource.asset,
-    assetPath: 'assets/audio/cafe.mp3',
+    assetPath: 'assets/audio/cafe.ogg',
     iconAsset: 'assets/icons/focus_sounds/cafe.png',
   ),
   SoundOption(
@@ -65,7 +65,7 @@ const List<SoundOption> kBundledSounds = [
     label: 'Film Projector',
     emoji: '◉',
     source: SoundSource.asset,
-    assetPath: 'assets/audio/vinyl_70s.mp3',
+    assetPath: 'assets/audio/vinyl_70s.ogg',
     iconAsset: 'assets/icons/focus_sounds/vinyl.png',
   ),
 ];
