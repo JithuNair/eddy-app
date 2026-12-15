@@ -495,18 +495,19 @@ class _DayCell extends StatelessWidget {
       text = Colors.white;
       border = null;
     } else if (isToday) {
+      // Today: strongest numeral plus an accent ring.
       bg = Colors.transparent;
-      text = c.textSecondary;
-      border =
-          Border.all(color: accentColor.withValues(alpha: 0.55), width: 1.5);
+      text = c.textPrimary;
+      border = Border.all(color: accentColor, width: 2);
     } else if (isFuture) {
+      // Future: quieter than past days, but still legible.
       bg = Colors.transparent;
-      text = c.textMuted.withValues(alpha: 0.25);
+      text = c.textMuted.withValues(alpha: 0.7);
       border = null;
     } else {
       // Past, not completed — show softly, no shame mark
       bg = Colors.transparent;
-      text = c.textMuted.withValues(alpha: 0.45);
+      text = c.textSecondary;
       border = null;
     }
 
@@ -526,8 +527,11 @@ class _DayCell extends StatelessWidget {
             '$day',
             style: TextStyle(
               fontSize: 12,
-              fontWeight:
-                  isDone ? FontWeight.w600 : FontWeight.normal,
+              fontWeight: isDone || isToday
+                  ? FontWeight.w700
+                  : isFuture
+                      ? FontWeight.w400
+                      : FontWeight.w500,
               color: text,
             ),
           ),

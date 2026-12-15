@@ -23,6 +23,13 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
   final Color remindersSubtle;
   final Color mistBlue;
 
+  /// Unfilled track of progress rings (Focus timer). Must read against the
+  /// page background in both themes.
+  final Color ringTrack;
+
+  /// Label/icon ink drawn on top of pale accent orbs ("TAP").
+  final Color orbLabel;
+
   const ColorTokens({
     required this.background,
     required this.surface,
@@ -43,6 +50,8 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     required this.reminders,
     required this.remindersSubtle,
     required this.mistBlue,
+    required this.ringTrack,
+    required this.orbLabel,
   });
 
   static const dark = ColorTokens(
@@ -65,6 +74,8 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     reminders: Color(0xFFF5C877),
     remindersSubtle: Color(0xFF2B2110),
     mistBlue: Color(0xFF7EB6FF),
+    ringTrack: Color(0xFF34446A),
+    orbLabel: Color(0xE6FFFFFF),
   );
 
   static const light = ColorTokens(
@@ -87,6 +98,8 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     reminders: Color(0xFFD9A13B),
     remindersSubtle: Color(0xFFFBF3E0),
     mistBlue: Color(0xFF4F8DFF),
+    ringTrack: Color(0xFFC9D3E6),
+    orbLabel: Color(0xFF162033),
   );
 
   @override
@@ -98,6 +111,7 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     Color? momentum, Color? momentumSubtle,
     Color? journal, Color? journalSubtle,
     Color? reminders, Color? remindersSubtle, Color? mistBlue,
+    Color? ringTrack, Color? orbLabel,
   }) {
     return ColorTokens(
       background: background ?? this.background,
@@ -119,6 +133,8 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
       reminders: reminders ?? this.reminders,
       remindersSubtle: remindersSubtle ?? this.remindersSubtle,
       mistBlue: mistBlue ?? this.mistBlue,
+      ringTrack: ringTrack ?? this.ringTrack,
+      orbLabel: orbLabel ?? this.orbLabel,
     );
   }
 
@@ -145,6 +161,8 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
       reminders: Color.lerp(reminders, other.reminders, t)!,
       remindersSubtle: Color.lerp(remindersSubtle, other.remindersSubtle, t)!,
       mistBlue: Color.lerp(mistBlue, other.mistBlue, t)!,
+      ringTrack: Color.lerp(ringTrack, other.ringTrack, t)!,
+      orbLabel: Color.lerp(orbLabel, other.orbLabel, t)!,
     );
   }
 }

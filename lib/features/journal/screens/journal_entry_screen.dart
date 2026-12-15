@@ -71,7 +71,14 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
     _bodyFocus = FocusNode();
 
     for (final ctrl in [_headingCtrl, _subheadingCtrl, _bodyCtrl]) {
-      ctrl.addListener(() => setState(() => _dirty = true));
+      // Controllers also notify on focus / selection changes; only a real
+      // text edit should mark the entry dirty (and arm the Back guard).
+      var lastText = ctrl.text;
+      ctrl.addListener(() {
+        if (ctrl.text == lastText) return;
+        lastText = ctrl.text;
+        if (!_dirty) setState(() => _dirty = true);
+      });
     }
 
     // Auto-focus body for quick capture
@@ -344,136 +351,144 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
   Widget build(BuildContext context) {
     final c = context.colors;
 
-    return Scaffold(
-      backgroundColor: c.background,
-      appBar: AppBar(
+    // Guard system Back / predictive back gesture: unsaved edits must not be
+    // dropped silently. When dirty, block the pop and ask first.
+    return PopScope(
+      canPop: !_dirty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _showDiscardDialog();
+      },
+      child: Scaffold(
         backgroundColor: c.background,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: c.textSecondary),
-          onPressed: () {
-            if (_dirty) {
-              _showDiscardDialog();
-            } else {
-              context.pop();
-            }
-          },
+        appBar: AppBar(
+          backgroundColor: c.background,
+          elevation: 0,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_ios_new_rounded, color: c.textSecondary),
+            onPressed: () {
+              if (_dirty) {
+                _showDiscardDialog();
+              } else {
+                context.pop();
+              }
+            },
+          ),
+          title: Text(_formatDate(_date),
+              style: TextStyle(
+                  fontSize: 15, color: c.textSecondary, fontWeight: FontWeight.w500)),
+          actions: [
+            if (_saving)
+              const Padding(
+                padding: EdgeInsets.only(right: 16),
+                child: Center(
+                    child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2))),
+              )
+            else
+              TextButton(
+                onPressed: _save,
+                child: Text('Save',
+                    style: TextStyle(
+                        color: c.journal,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15)),
+              ),
+          ],
         ),
-        title: Text(_formatDate(_date),
-            style: TextStyle(
-                fontSize: 15, color: c.textSecondary, fontWeight: FontWeight.w500)),
-        actions: [
-          if (_saving)
-            const Padding(
-              padding: EdgeInsets.only(right: 16),
-              child: Center(
-                  child: SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2))),
-            )
-          else
-            TextButton(
-              onPressed: _save,
-              child: Text('Save',
+        body: GestureDetector(
+          onTap: () => FocusScope.of(context).unfocus(),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Heading
+                _Field(
+                  controller: _headingCtrl,
+                  label: null,
+                  hint: 'Heading (optional)',
+                  colors: c,
                   style: TextStyle(
-                      color: c.journal,
+                      fontSize: 22,
                       fontWeight: FontWeight.w700,
-                      fontSize: 15)),
-            ),
-        ],
-      ),
-      body: GestureDetector(
-        onTap: () => FocusScope.of(context).unfocus(),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Heading
-              _Field(
-                controller: _headingCtrl,
-                label: null,
-                hint: 'Heading (optional)',
-                colors: c,
-                style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: c.textPrimary),
-                borderless: true,
-              ),
-              const SizedBox(height: 4),
-              // Subheading
-              _Field(
-                controller: _subheadingCtrl,
-                label: null,
-                hint: 'Subheading (optional)',
-                colors: c,
-                style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    color: c.textSecondary),
-                borderless: true,
-              ),
-              Divider(color: c.border, height: 28),
-
-              // Body
-              _Field(
-                controller: _bodyCtrl,
-                focusNode: _bodyFocus,
-                label: null,
-                hint: 'Write anything... no limits, no judgement.',
-                colors: c,
-                minLines: 6,
-                maxLines: null,
-                style: TextStyle(
-                    fontSize: 15, color: c.textPrimary, height: 1.6),
-                borderless: true,
-              ),
-
-              const SizedBox(height: 24),
-
-              // Media section
-              Text('Media',
+                      color: c.textPrimary),
+                  borderless: true,
+                ),
+                const SizedBox(height: 4),
+                // Subheading
+                _Field(
+                  controller: _subheadingCtrl,
+                  label: null,
+                  hint: 'Subheading (optional)',
+                  colors: c,
                   style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: c.textMuted,
-                      letterSpacing: 0.8)),
-              const SizedBox(height: 14),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      color: c.textSecondary),
+                  borderless: true,
+                ),
+                Divider(color: c.border, height: 28),
 
-              // Photos
-              _PhotoStrip(
-                paths: _photoPaths,
-                onAdd: _showPhotoSourceSheet,
-                onRemove: _removePhoto,
-                accentColor: c.journal,
-                colors: c,
-              ),
-              const SizedBox(height: 16),
+                // Body
+                _Field(
+                  controller: _bodyCtrl,
+                  focusNode: _bodyFocus,
+                  label: null,
+                  hint: 'Write anything... no limits, no judgement.',
+                  colors: c,
+                  minLines: 6,
+                  maxLines: null,
+                  style: TextStyle(
+                      fontSize: 15, color: c.textPrimary, height: 1.6),
+                  borderless: true,
+                ),
 
-              // Voice notes
-              _VoiceSection(
-                paths: _voiceNotePaths,
-                isRecording: _isRecording,
-                playingPath: _playingPath,
-                onStartRecord: _startRecording,
-                onStopRecord: _stopRecording,
-                onTogglePlay: _togglePlayVoice,
-                onRemove: _removeVoiceNote,
-                accentColor: c.journal,
-                colors: c,
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 24),
 
-              // Music link
-              _MusicTile(
-                musicTitle: _musicTitle,
-                musicUrl: _musicUrl,
-                onTap: _showMusicDialog,
-                colors: c,
-              ),
-            ],
+                // Media section
+                Text('Media',
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: c.textMuted,
+                        letterSpacing: 0.8)),
+                const SizedBox(height: 14),
+
+                // Photos
+                _PhotoStrip(
+                  paths: _photoPaths,
+                  onAdd: _showPhotoSourceSheet,
+                  onRemove: _removePhoto,
+                  accentColor: c.journal,
+                  colors: c,
+                ),
+                const SizedBox(height: 16),
+
+                // Voice notes
+                _VoiceSection(
+                  paths: _voiceNotePaths,
+                  isRecording: _isRecording,
+                  playingPath: _playingPath,
+                  onStartRecord: _startRecording,
+                  onStopRecord: _stopRecording,
+                  onTogglePlay: _togglePlayVoice,
+                  onRemove: _removeVoiceNote,
+                  accentColor: c.journal,
+                  colors: c,
+                ),
+                const SizedBox(height: 16),
+
+                // Music link
+                _MusicTile(
+                  musicTitle: _musicTitle,
+                  musicUrl: _musicUrl,
+                  onTap: _showMusicDialog,
+                  colors: c,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -499,7 +514,11 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
-              context.pop();
+              // Clear the guard first so the PopScope lets this pop through.
+              setState(() => _dirty = false);
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) context.pop();
+              });
             },
             child: Text('Discard',
                 style: TextStyle(

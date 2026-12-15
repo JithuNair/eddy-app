@@ -169,69 +169,81 @@ class _NavBar extends StatelessWidget {
         ),
         child: SafeArea(
           top: false,
-          child: SizedBox(
-            height: 64,
-            child: Row(
-              children: List.generate(tabs.length, (i) {
-                final tab = tabs[i];
-                final selected = i == activeIndex;
-                final labelColor =
-                    selected ? activeColor : c.textMuted;
-
-                return Expanded(
-                  child: InkWell(
-                    onTap: () => onTap(tab.path),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: selected
-                                ? activeColor.withValues(alpha: 0.12)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Opacity(
-                            opacity: selected ? 1.0 : 0.35,
-                            child: tab.assetPath != null
-                                ? Image.asset(
-                                    tab.assetPath!,
-                                    width: 24,
-                                    height: 24,
-                                    fit: BoxFit.contain,
-                                  )
-                                : Icon(
-                                    tab.icon,
-                                    size: 24,
-                                    color: selected
-                                        ? activeColor
-                                        : c.textSecondary,
-                                  ),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        AnimatedDefaultTextStyle(
-                          duration: const Duration(milliseconds: 200),
-                          style: TextStyle(
-                            color: labelColor,
-                            fontSize: 10,
-                            fontWeight: selected
-                                ? FontWeight.w700
-                                : FontWeight.w400,
-                            letterSpacing: 0.2,
-                          ),
-                          child: Text(tab.label),
-                        ),
-                      ],
-                    ),
+          // Height follows the text scale (min 64dp) so large font sizes no
+          // longer overflow the bar; label scaling is capped and each label
+          // shrinks to fit its tab instead of wrapping.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.5,
+            child: IntrinsicHeight(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 64),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: List.generate(
+                    tabs.length,
+                    (i) => Expanded(child: _item(tabs[i], i == activeIndex)),
                   ),
-                );
-              }),
+                ),
+              ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _item(_Tab tab, bool selected) {
+    final c = colors;
+    final labelColor = selected ? activeColor : c.textMuted;
+
+    return InkWell(
+      onTap: () => onTap(tab.path),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              decoration: BoxDecoration(
+                color: selected
+                    ? activeColor.withValues(alpha: 0.12)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Opacity(
+                opacity: selected ? 1.0 : 0.35,
+                child: tab.assetPath != null
+                    ? Image.asset(
+                        tab.assetPath!,
+                        width: 24,
+                        height: 24,
+                        fit: BoxFit.contain,
+                      )
+                    : Icon(
+                        tab.icon,
+                        size: 24,
+                        color: selected ? activeColor : c.textSecondary,
+                      ),
+              ),
+            ),
+            const SizedBox(height: 2),
+            AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 200),
+              style: TextStyle(
+                color: labelColor,
+                fontSize: 10,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                letterSpacing: 0.2,
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(tab.label, maxLines: 1, softWrap: false),
+              ),
+            ),
+          ],
         ),
       ),
     );
