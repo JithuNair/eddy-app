@@ -26,7 +26,9 @@ void main() async {
   await Hive.openBox('habits');
   await Hive.openBox('reminders');
 
-  await NotificationService.instance.init();
+  try {
+    await NotificationService.instance.init();
+  } catch (_) {}
 
   // Firebase — Analytics + Crashlytics
   await Firebase.initializeApp();

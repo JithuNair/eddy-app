@@ -20,8 +20,10 @@ dependencies:
   # Animations
   flutter_animate: ^4.5.0
 
-  # Audio (ambient sounds)
+  # Audio — audioplayers for journal voice notes (short, local);
+  # just_audio for Focus ambient sounds / FM stream (gapless LoopMode.one).
   audioplayers: ^6.0.0
+  just_audio: ^0.9.42
 
   # Local storage (Momentum habits)
   hive_flutter: ^1.1.0

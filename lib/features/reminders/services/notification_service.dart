@@ -39,12 +39,23 @@ class NotificationService {
       const InitializationSettings(android: androidInit),
     );
 
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
-    await android?.requestNotificationsPermission();
-    await android?.requestExactAlarmsPermission();
-
     _initialized = true;
+
+    // Ask for permissions separately and defensively — a failure here must
+    // never block app startup. If denied/unavailable, reminders still save;
+    // permissions are re-requested when the user opens the Reminders tab.
+    await requestPermissions();
+  }
+
+  Future<void> requestPermissions() async {
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      await android?.requestNotificationsPermission();
+      await android?.requestExactAlarmsPermission();
+    } catch (_) {
+      // Ignore — scheduling still works; the OS simply prompts later.
+    }
   }
 
   AndroidNotificationDetails _details(Reminder r) {

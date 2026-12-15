@@ -9,8 +9,10 @@
     <uses-permission android:name="android.permission.USE_FINGERPRINT"/>
     <!-- Music links -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- Keep audio alive when screen locks -->
+    <!-- Keep audio alive when screen locks / app minimized -->
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <!-- Reminders: exact alarms + notifications + vibration -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
