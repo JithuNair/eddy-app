@@ -180,6 +180,17 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     return textPrimary;
   }
 
+  /// Width of the outline on paired action tiles.
+  static const double tileBorderWidth = 1.0;
+
+  /// Shared outline for sibling action tiles (for example the Journal
+  /// "today" CTA and the "Past date" tile), so tiles that sit side by side
+  /// never differ in border colour or weight.
+  BorderSide tileBorderFor(Color accent) => BorderSide(
+        color: accent.withValues(alpha: 0.45),
+        width: tileBorderWidth,
+      );
+
   @override
   ColorTokens copyWith({
     Color? background, Color? surface, Color? surfaceElevated,

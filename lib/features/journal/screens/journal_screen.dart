@@ -122,6 +122,33 @@ class _JournalContentState extends ConsumerState<_JournalContent> {
     }
   }
 
+  /// Signed-out banner tap: sign in, then restore (empty journal) or back up.
+  Future<void> _connectDrive() async {
+    final ok = await ref.read(driveBackupProvider.notifier).signIn();
+    if (!ok || !mounted) return;
+    final currentEntries = ref.read(journalProvider);
+    if (currentEntries.isEmpty) {
+      // Journal is empty — check if there's a backup to restore
+      ref.read(restoreProvider.notifier).restoreWithSignIn();
+    } else {
+      // Journal has data — back it up
+      ref.read(driveBackupServiceProvider).backupAll(currentEntries);
+      if (mounted) {
+        final c = context.colors;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Drive backup active — your journal is safe.',
+              style: TextStyle(color: c.textPrimary),
+            ),
+            backgroundColor: c.surface,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // When restore finishes, reload journalProvider from the newly-populated Hive box
@@ -144,6 +171,11 @@ class _JournalContentState extends ConsumerState<_JournalContent> {
     final entries = ref.watch(journalProvider);
     final restoreStatus = ref.watch(restoreProvider);
     final driveStatus = ref.watch(driveBackupProvider);
+    final banner = journalDriveBannerFor(
+      journalEmpty: entries.isEmpty,
+      drive: driveStatus,
+      restore: restoreStatus,
+    );
     final c = context.colors;
     final today = DateTime.now();
     final todayKey = JournalEntry.dateKey(today);
@@ -194,148 +226,20 @@ class _JournalContentState extends ConsumerState<_JournalContent> {
               ),
             ),
 
-            // Restore in-progress banner
-            if (restoreStatus == RestoreStatus.checking ||
-                restoreStatus == RestoreStatus.restoring)
+            // Drive banner: at most one, chosen from the sign-in and
+            // restore state (see journalDriveBannerFor).
+            if (banner != JournalDriveBanner.none)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: c.journal.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                          color: c.journal.withValues(alpha: 0.25)),
-                    ),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: c.journal)),
-                        const SizedBox(width: 10),
-                        Text(
-                          restoreStatus == RestoreStatus.checking
-                              ? 'Looking for your backup…'
-                              : 'Restoring your journal…',
-                          style:
-                              TextStyle(color: c.journalText, fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-
-            // Restore from backup button (shown when journal is empty but
-            // Drive is connected — covers stale-token case after reinstall)
-            if (entries.isEmpty &&
-                restoreStatus != RestoreStatus.checking &&
-                restoreStatus != RestoreStatus.restoring &&
-                (restoreStatus == RestoreStatus.needsAuth ||
-                 (driveStatus == DriveSignInStatus.signedIn &&
-                  restoreStatus == RestoreStatus.idle)))
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-                  child: GestureDetector(
-                    onTap: () => ref
+                  child: _DriveBanner(
+                    kind: banner,
+                    restoreStatus: restoreStatus,
+                    journalEmpty: entries.isEmpty,
+                    onConnect: _connectDrive,
+                    onRestore: () => ref
                         .read(restoreProvider.notifier)
                         .restoreWithSignIn(),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: c.journal.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color: c.journal.withValues(alpha: 0.25)),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.cloud_download_outlined,
-                              size: 16, color: c.journalText),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Restore from Drive backup',
-                              style: TextStyle(
-                                  color: c.journalText,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500),
-                            ),
-                          ),
-                          Icon(Icons.chevron_right_rounded,
-                              size: 16, color: c.journalText),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-            // Drive backup status chip (shown when not signed in)
-            if (driveStatus == DriveSignInStatus.signedOut)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-                  child: GestureDetector(
-                    onTap: () async {
-                      final ok = await ref
-                          .read(driveBackupProvider.notifier)
-                          .signIn();
-                      if (!ok || !mounted) return;
-                      final currentEntries = ref.read(journalProvider);
-                      if (currentEntries.isEmpty) {
-                        // Journal is empty — check if there's a backup to restore
-                        ref.read(restoreProvider.notifier).restoreWithSignIn();
-                      } else {
-                        // Journal has data — back it up
-                        ref
-                            .read(driveBackupServiceProvider)
-                            .backupAll(currentEntries);
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                'Drive backup active — your journal is safe.',
-                                style: TextStyle(color: c.textPrimary),
-                              ),
-                              backgroundColor: c.surface,
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        }
-                      }
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: c.surfaceElevated,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: c.border),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.cloud_off_rounded,
-                              size: 16, color: c.textMuted),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Tap to enable Google Drive backup',
-                              style: TextStyle(
-                                  color: c.textSecondary, fontSize: 13),
-                            ),
-                          ),
-                          Icon(Icons.chevron_right_rounded,
-                              size: 16, color: c.textMuted),
-                        ],
-                      ),
-                    ),
                   ),
                 ),
               ),
@@ -344,12 +248,9 @@ class _JournalContentState extends ConsumerState<_JournalContent> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
-                child: Row(
-                  children: [
-                    Expanded(child: _TodayCta(count: todayCount)),
-                    const SizedBox(width: 10),
-                    _PastDateButton(onTap: () => _pickPastDate(context)),
-                  ],
+                child: _TodayAndPastRow(
+                  today: _TodayCta(count: todayCount),
+                  past: _PastDateButton(onTap: () => _pickPastDate(context)),
                 ),
               ),
             ),
@@ -517,6 +418,171 @@ class _LockToggle extends ConsumerWidget {
   }
 }
 
+// ── Drive banner ──────────────────────────────────────────────────────────────
+
+/// Which single Drive banner the Journal list shows.
+enum JournalDriveBanner { none, progress, restore, connect }
+
+/// Picks at most one Drive banner for the Journal list (UI audit item 19).
+///
+/// - A restore check or restore in flight shows progress.
+/// - Signed out shows one "connect" banner (sign in, then restore or back up).
+/// - Signed in (or a stale token) with an empty journal offers a restore.
+@visibleForTesting
+JournalDriveBanner journalDriveBannerFor({
+  required bool journalEmpty,
+  required DriveSignInStatus drive,
+  required RestoreStatus restore,
+}) {
+  if (restore == RestoreStatus.checking ||
+      restore == RestoreStatus.restoring) {
+    return JournalDriveBanner.progress;
+  }
+  if (drive == DriveSignInStatus.signedOut) return JournalDriveBanner.connect;
+  if (journalEmpty &&
+      (restore == RestoreStatus.needsAuth ||
+          (drive == DriveSignInStatus.signedIn &&
+              restore == RestoreStatus.idle))) {
+    return JournalDriveBanner.restore;
+  }
+  return JournalDriveBanner.none;
+}
+
+class _DriveBanner extends StatelessWidget {
+  final JournalDriveBanner kind;
+  final RestoreStatus restoreStatus;
+  final bool journalEmpty;
+  final VoidCallback onConnect;
+  final VoidCallback onRestore;
+
+  const _DriveBanner({
+    required this.kind,
+    required this.restoreStatus,
+    required this.journalEmpty,
+    required this.onConnect,
+    required this.onRestore,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final Widget leading;
+    final String label;
+    final Color fg;
+    VoidCallback? onTap;
+    switch (kind) {
+      case JournalDriveBanner.progress:
+        leading = SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(strokeWidth: 2, color: c.journal));
+        label = restoreStatus == RestoreStatus.checking
+            ? 'Looking for your backup…'
+            : 'Restoring your journal…';
+        fg = c.journalText;
+      case JournalDriveBanner.restore:
+        leading =
+            Icon(Icons.cloud_download_outlined, size: 16, color: c.journalText);
+        label = 'Restore from Drive backup';
+        fg = c.journalText;
+        onTap = onRestore;
+      case JournalDriveBanner.connect:
+        leading = Icon(Icons.cloud_off_rounded, size: 16, color: c.textMuted);
+        label = journalEmpty
+            ? 'Back up or restore with Google Drive'
+            : 'Tap to enable Google Drive backup';
+        fg = c.textSecondary;
+        onTap = onConnect;
+      case JournalDriveBanner.none:
+        return const SizedBox.shrink();
+    }
+
+    final body = Container(
+      key: const ValueKey('journal-drive-banner'),
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: kind == JournalDriveBanner.connect
+            ? c.surfaceElevated
+            : c.journal.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+            color: kind == JournalDriveBanner.connect
+                ? c.border
+                : c.journal.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        children: [
+          leading,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                  color: fg,
+                  fontSize: 13,
+                  fontWeight: kind == JournalDriveBanner.restore
+                      ? FontWeight.w500
+                      : FontWeight.w400),
+            ),
+          ),
+          if (onTap != null)
+            Icon(Icons.chevron_right_rounded, size: 16, color: fg),
+        ],
+      ),
+    );
+
+    if (onTap == null) {
+      return Semantics(liveRegion: true, child: body);
+    }
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: body,
+      ),
+    );
+  }
+}
+
+// ── Today + Past date row ─────────────────────────────────────────────────────
+
+/// Lays out the "today" CTA and the "Past date" tile with equal heights
+/// (UI audit item 18). At large text sizes the side-by-side layout leaves the
+/// CTA too narrow and words break mid-word, so the tiles stack instead.
+class _TodayAndPastRow extends StatelessWidget {
+  final Widget today;
+  final Widget past;
+  const _TodayAndPastRow({required this.today, required this.past});
+
+  /// Text scale above which the two tiles stack vertically.
+  static const double stackAboveScale = 1.3;
+
+  @override
+  Widget build(BuildContext context) {
+    // Measure at the CTA's own body size: Android 14+ scales large text
+    // non-linearly, so a big reference size would under-report 2x.
+    final scale = MediaQuery.textScalerOf(context).scale(15) / 15;
+    if (scale > stackAboveScale) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [today, const SizedBox(height: 10), past],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: today),
+          const SizedBox(width: 10),
+          past,
+        ],
+      ),
+    );
+  }
+}
+
 // ── Past date button ──────────────────────────────────────────────────────────
 
 class _PastDateButton extends StatelessWidget {
@@ -526,26 +592,35 @@ class _PastDateButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        decoration: BoxDecoration(
-          color: c.surfaceElevated,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: c.border),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.calendar_month_outlined, color: c.journalText, size: 22),
-            const SizedBox(height: 4),
-            Text('Past date',
-                style: TextStyle(
-                    color: c.textSecondary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500)),
-          ],
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        key: const ValueKey('journal-past-date-tile'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          decoration: BoxDecoration(
+            color: c.surfaceElevated,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.fromBorderSide(c.tileBorderFor(c.journal)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.calendar_month_outlined,
+                  color: c.journalText, size: 22),
+              const SizedBox(height: 4),
+              Text('Past date',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      color: c.textSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500)),
+            ],
+          ),
         ),
       ),
     );
@@ -564,6 +639,8 @@ class _TodayCta extends StatelessWidget {
     final today = DateTime.now();
     final hasEntry = count > 0;
     return GestureDetector(
+      key: const ValueKey('journal-today-cta'),
+      behavior: HitTestBehavior.opaque,
       onTap: () => context.push('/journal/day/${JournalEntry.dateKey(today)}'),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
@@ -571,9 +648,7 @@ class _TodayCta extends StatelessWidget {
         decoration: BoxDecoration(
           color: c.journalSubtle,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-              color: c.journal.withValues(alpha: hasEntry ? 0.35 : 0.6),
-              width: hasEntry ? 1 : 1.5),
+          border: Border.fromBorderSide(c.tileBorderFor(c.journal)),
         ),
         child: Row(
           children: [
@@ -599,7 +674,7 @@ class _TodayCta extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     _formatToday(today),
-                    style: TextStyle(color: c.textMuted, fontSize: 12),
+                    style: TextStyle(color: c.textSecondary, fontSize: 12),
                   ),
                 ],
               ),

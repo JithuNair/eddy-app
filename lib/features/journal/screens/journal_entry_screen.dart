@@ -80,11 +80,8 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
         if (!_dirty) setState(() => _dirty = true);
       });
     }
-
-    // Auto-focus body for quick capture
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _bodyFocus.requestFocus();
-    });
+    // No auto-focus (P1-17): the keyboard stays closed on open so the whole
+    // editor, Media included, is visible. The body focuses only on tap.
   }
 
   @override
