@@ -317,45 +317,19 @@ class _LabourBreathingScreenState extends State<LabourBreathingScreen>
                   ),
                   const SizedBox(height: 20),
 
-                  // Technique chips
-                  SizedBox(
-                    height: 40,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      itemCount: _techniques.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 8),
-                      itemBuilder: (context, i) {
-                        final selected = i == _selected;
-                        return GestureDetector(
+                  // Technique chips: the row sizes to its content (so large
+                  // text never clips) and fades at an edge with more chips.
+                  _ChipScroller(
+                    children: [
+                      for (int i = 0; i < _techniques.length; i++)
+                        _TechniqueChip(
+                          label: _techniques[i].name,
+                          selected: i == _selected,
+                          primary: w.primary,
+                          subtle: w.subtle,
                           onTap: () => _selectTechnique(i),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 160),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 9),
-                            decoration: BoxDecoration(
-                              color: selected ? w.subtle : c.surface,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: selected ? w.primary : c.border,
-                                width: selected ? 1.2 : 0.8,
-                              ),
-                            ),
-                            child: Text(
-                              _techniques[i].name,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: selected
-                                    ? FontWeight.w700
-                                    : FontWeight.w400,
-                                color: selected ? w.primary : c.textSecondary,
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 12),
 
@@ -420,10 +394,7 @@ class _LabourBreathingScreenState extends State<LabourBreathingScreen>
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 2,
-                                    color: Theme.of(context).brightness ==
-                                            Brightness.dark
-                                        ? Colors.white70
-                                        : Colors.white))
+                                    color: c.orbLabel))
                             : null,
                       ),
                     ),
@@ -710,6 +681,146 @@ class _ContractionTimerState extends State<_ContractionTimer> {
             }),
           ],
         ],
+      ),
+    );
+  }
+}
+
+// ── Technique chip row ────────────────────────────────────────────────────────
+
+/// Horizontal scroller that sizes to its tallest chip and fades whichever edge
+/// still has chips hidden behind it, as a "scroll for more" cue.
+class _ChipScroller extends StatefulWidget {
+  final List<Widget> children;
+  const _ChipScroller({required this.children});
+
+  @override
+  State<_ChipScroller> createState() => _ChipScrollerState();
+}
+
+class _ChipScrollerState extends State<_ChipScroller> {
+  final _ctrl = ScrollController();
+  bool _moreLeft = false;
+  bool _moreRight = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl.addListener(_update);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _update());
+  }
+
+  void _update() {
+    if (!mounted || !_ctrl.hasClients) return;
+    final p = _ctrl.position;
+    final left = p.pixels > p.minScrollExtent + 1;
+    final right = p.pixels < p.maxScrollExtent - 1;
+    if (left != _moreLeft || right != _moreRight) {
+      setState(() {
+        _moreLeft = left;
+        _moreRight = right;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final row = SingleChildScrollView(
+      controller: _ctrl,
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (int i = 0; i < widget.children.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            widget.children[i],
+          ],
+        ],
+      ),
+    );
+
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (_) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _update());
+        return false;
+      },
+      child: IntrinsicHeight(
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (rect) => LinearGradient(
+            colors: [
+              _moreLeft ? Colors.transparent : Colors.black,
+              Colors.black,
+              Colors.black,
+              _moreRight ? Colors.transparent : Colors.black,
+            ],
+            stops: const [0.0, 0.08, 0.92, 1.0],
+          ).createShader(rect),
+          child: row,
+        ),
+      ),
+    );
+  }
+}
+
+class _TechniqueChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final Color primary;
+  final Color subtle;
+  final VoidCallback onTap;
+
+  const _TechniqueChip({
+    required this.label,
+    required this.selected,
+    required this.primary,
+    required this.subtle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: selected ? subtle : c.surface,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: selected ? primary : c.border,
+                width: selected ? 1.2 : 0.8,
+              ),
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                color: selected ? primary : c.textSecondary,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

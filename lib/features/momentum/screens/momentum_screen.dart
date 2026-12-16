@@ -153,9 +153,18 @@ class _HabitCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
               ],
-              GestureDetector(
+              // Own semantics node so TalkBack can reach the options sheet
+              // separately from the Today toggle (P0-4).
+              Semantics(
+                container: true,
+                button: true,
+                label: 'Options for ${habit.name}',
                 onTap: () => _showOptions(context),
-                child: Icon(Icons.more_horiz, color: c.textMuted, size: 20),
+                excludeSemantics: true,
+                child: GestureDetector(
+                  onTap: () => _showOptions(context),
+                  child: Icon(Icons.more_horiz, color: c.textMuted, size: 20),
+                ),
               ),
             ],
           ),
@@ -194,26 +203,76 @@ class _WeekRow extends StatelessWidget {
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: List.generate(7, (i) {
         final day = days[i];
         final isToday = i == 6;
         final done = habit.isDoneOn(day);
 
-        return GestureDetector(
-          onTap: isToday
-              ? () => ref.read(momentumProvider.notifier).toggleToday(habit.id)
-              : null,
-          child: Column(
-            children: [
-              Text(dayLabels[day.weekday - 1],
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: isToday ? c.textSecondary : c.textMuted,
-                        fontSize: 10,
-                      )),
-              const SizedBox(height: 6),
-              _DayDot(done: done, isToday: isToday, colors: c),
-            ],
-          ),
+        if (isToday) {
+          // Today is the only interactive day: a labelled 48dp toggle.
+          // container + onTap give it its own TalkBack node whose double-tap
+          // toggles today; excludeSemantics drops the InkResponse's own node,
+          // so the tap must be provided here (P0-4).
+          void toggle() =>
+              ref.read(momentumProvider.notifier).toggleToday(habit.id);
+          return Semantics(
+            container: true,
+            button: true,
+            toggled: done,
+            label: 'Today',
+            hint: done
+                ? 'Mark ${habit.name} not done'
+                : 'Mark ${habit.name} done',
+            onTap: toggle,
+            excludeSemantics: true,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Today',
+                    maxLines: 1,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: done ? c.momentum : c.textPrimary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        )),
+                const SizedBox(height: 2),
+                Material(
+                  type: MaterialType.transparency,
+                  child: InkResponse(
+                    onTap: toggle,
+                    radius: 26,
+                    child: SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: Center(
+                        child: _DayDot(
+                            done: done, isToday: true, colors: c),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(dayLabels[day.weekday - 1],
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: c.textMuted,
+                      fontSize: 10,
+                    )),
+            const SizedBox(height: 2),
+            SizedBox(
+              height: 48,
+              child: Center(
+                child: _DayDot(done: done, isToday: false, colors: c),
+              ),
+            ),
+          ],
         );
       }),
     );
@@ -231,10 +290,11 @@ class _DayDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = colors;
+    final size = isToday ? 36.0 : 28.0;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
-      width: 28,
-      height: 28,
+      width: size,
+      height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: done ? c.momentum : Colors.transparent,
@@ -242,14 +302,17 @@ class _DayDot extends StatelessWidget {
           color: done
               ? c.momentum
               : isToday
-                  ? c.textSecondary
+                  ? c.momentum
                   : c.border,
-          width: isToday && !done ? 1.5 : 1,
+          width: isToday && !done ? 2 : 1,
         ),
       ),
       child: done
-          ? const Icon(Icons.check_rounded, size: 14, color: Colors.white)
-          : null,
+          ? Icon(Icons.check_rounded,
+              size: isToday ? 18 : 14, color: Colors.white)
+          : isToday
+              ? Icon(Icons.add_rounded, size: 18, color: c.momentum)
+              : null,
     );
   }
 }

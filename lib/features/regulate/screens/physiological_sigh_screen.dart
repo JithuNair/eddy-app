@@ -182,13 +182,13 @@ class _PhysiologicalSighScreenState extends State<PhysiologicalSighScreen>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.air_rounded,
-                              size: 26, color: Colors.white.withValues(alpha: 0.9)),
+                              size: 26, color: c.orbLabel),
                           const SizedBox(height: 4),
                           Text('TAP',
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
-                                color: Colors.white.withValues(alpha: 0.7),
+                                color: c.orbLabel,
                                 letterSpacing: 2,
                               )),
                         ],

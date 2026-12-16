@@ -81,9 +81,9 @@ class FocusTimerScreen extends ConsumerWidget {
               EddyProgressRing(
                 progress: timer.progress,
                 color: c.focus,
-                trackColor: c.surface,
+                trackColor: c.ringTrack,
                 size: 260,
-                strokeWidth: 3.0,
+                strokeWidth: 5.0,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
