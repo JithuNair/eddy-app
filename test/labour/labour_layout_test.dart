@@ -84,11 +84,11 @@ Future<void> tapVisible(WidgetTester tester, Finder f) async {
   await tester.pump();
 }
 
-/// Technique chips live in a lazy horizontal list: scroll it to the chip.
+/// Technique chips live in a horizontal scroller: scroll it to the chip.
 Future<void> selectTechnique(WidgetTester tester, String name) async {
   final chips = find
-      .descendant(
-          of: find.byType(ListView), matching: find.byType(Scrollable))
+      .byWidgetPredicate((w) =>
+          w is Scrollable && w.axisDirection == AxisDirection.right)
       .first;
   await tester.ensureVisible(chips);
   await tester.pump();
