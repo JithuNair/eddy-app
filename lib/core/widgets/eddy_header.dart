@@ -1,29 +1,40 @@
 import 'package:flutter/material.dart';
 import '../theme/color_tokens.dart';
 import 'eddy_swirl_logo.dart';
+import 'eddy_theme_toggle.dart';
 
 /// Section header used on every main screen (Regulate / Focus / Momentum).
 ///
 /// Structure:
-///   EddyBrandMark  (swirl logo + "eddy" wordmark, tinted by [accentColor])
+///   EddyBrandMark  (swirl logo + "eddy" wordmark)   [actions] [theme toggle]
 ///   ──────────────
 ///   [title]        (displayLarge)
 ///   [subtitle]     (bodyLarge, textMuted)   — optional
 ///
-/// The right-padding default (72 px) clears the owl/eagle theme toggle that
-/// lives in AppShell's top-right corner.
+/// The theme toggle lives in the header (not as a shell overlay), so it
+/// scrolls with the content and sits under modal scrims. [actions] go before
+/// it; the trailing group wraps onto a second line at large text sizes
+/// instead of overflowing.
 class EddyHeader extends StatelessWidget {
   final String title;
   final String? subtitle;
   final Color accentColor;
   final EdgeInsetsGeometry padding;
 
+  /// Extra trailing controls shown before the theme toggle.
+  final List<Widget> actions;
+
+  /// Drill-in screens hide the toggle (it belongs to the main tabs).
+  final bool showThemeToggle;
+
   const EddyHeader({
     super.key,
     required this.title,
     required this.accentColor,
     this.subtitle,
-    this.padding = const EdgeInsets.fromLTRB(24, 48, 72, 0),
+    this.actions = const [],
+    this.showThemeToggle = true,
+    this.padding = const EdgeInsets.fromLTRB(24, 36, 24, 0),
   });
 
   @override
@@ -34,13 +45,34 @@ class EddyHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Brand mark: founder-approved PNG logo + "eddy" wordmark
-          EddyBrandMark(accentColor: accentColor, size: 32),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Brand mark: founder-approved PNG logo + "eddy" wordmark
+              EddyBrandMark(accentColor: accentColor, size: 32),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ...actions,
+                    if (showThemeToggle) const EddyThemeToggle(),
+                  ],
+                ),
+              ),
+            ],
+          ),
 
           const SizedBox(height: 18),
 
           // Screen title
-          Text(title, style: Theme.of(context).textTheme.displayLarge),
+          Semantics(
+            header: true,
+            child: Text(title, style: Theme.of(context).textTheme.displayLarge),
+          ),
 
           // Optional subtitle / section tagline
           if (subtitle != null) ...[

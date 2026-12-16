@@ -651,10 +651,12 @@ class _ContractionTimerState extends ConsumerState<_ContractionTimer> {
   }
 
   Future<void> _confirmClear() async {
-    final c = context.colors;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      // Colours from the dialog's own context: follows a live theme switch.
+      builder: (ctx) {
+        final c = ctx.colors;
+        return AlertDialog(
         backgroundColor: c.surface,
         title: const Text('Clear contraction history?'),
         content:
@@ -669,7 +671,8 @@ class _ContractionTimerState extends ConsumerState<_ContractionTimer> {
             child: Text('Clear', style: TextStyle(color: c.labourText)),
           ),
         ],
-      ),
+      );
+      },
     );
     if (confirmed != true || !mounted) return;
     setState(() => _history = const []);

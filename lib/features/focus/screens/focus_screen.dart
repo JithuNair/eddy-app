@@ -69,9 +69,11 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
 
                     const SizedBox(height: 40),
 
-                    SizedBox(
-                      width: double.infinity,
-                      height: 56,
+                    // Min (not fixed) height: at 2x text a fixed 56dp clipped
+                    // the label.
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                          minWidth: double.infinity, minHeight: 56),
                       child: ElevatedButton(
                         onPressed: () {
                           timerNotifier.start();

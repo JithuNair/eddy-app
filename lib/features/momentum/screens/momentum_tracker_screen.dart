@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/color_tokens.dart';
 import '../../../core/theme/eddy_theme.dart';
+import '../../../core/widgets/eddy_header.dart';
 import '../../../core/widgets/eddy_scaffold.dart';
 import '../models/habit.dart';
 import '../providers/momentum_provider.dart';
@@ -98,27 +99,21 @@ class _MomentumTrackerScreenState
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 12, 16, 0),
               child: IconButton(
+                tooltip: 'Back',
                 onPressed: () => context.go('/momentum'),
                 icon: Icon(Icons.arrow_back_ios_new_rounded,
                     size: 18, color: c.textSecondary),
               ),
             ),
-            // Header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 2, 24, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Momentum Tracker',
-                      style: Theme.of(context).textTheme.headlineMedium),
-                  const SizedBox(height: 4),
-                  Text('A gentle look back. No streaks, no shame.',
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium
-                          ?.copyWith(color: c.textMuted)),
-                ],
-              ),
+            // Header: same EddyHeader as the tabs. This is a drill-in
+            // (/momentum/tracker is a shell sub-route), so no nav bar and
+            // no theme toggle.
+            EddyHeader(
+              title: 'Momentum Tracker',
+              subtitle: 'A gentle look back. No streaks, no shame.',
+              accentColor: c.momentum,
+              showThemeToggle: false,
+              padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
             )
                 .animate()
                 .fadeIn(duration: 400.ms)
@@ -525,7 +520,12 @@ class _DayCell extends StatelessWidget {
             border: border,
           ),
           alignment: Alignment.center,
-          child: Text(
+          padding: const EdgeInsets.all(2),
+          // Fixed 7-column grid: shrink two-digit days to fit the circle at
+          // large text sizes rather than clipping "20" to "2".
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
             '$day',
             style: TextStyle(
               fontSize: 12,
@@ -536,6 +536,7 @@ class _DayCell extends StatelessWidget {
                       : FontWeight.w500,
               color: text,
             ),
+          ),
           ),
         ),
       ),
@@ -600,8 +601,11 @@ class _SummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Stats row
-          Row(
+          // Stats: a Wrap so the second stat drops below the first at
+          // large text sizes instead of overflowing the card.
+          Wrap(
+            spacing: 32,
+            runSpacing: 14,
             children: [
               _Stat(
                 label: isCurrentMonth ? 'This month' : 'That month',
@@ -610,7 +614,6 @@ class _SummaryCard extends StatelessWidget {
                 accentColor: accentColor,
                 colors: c,
               ),
-              const SizedBox(width: 32),
               _Stat(
                 label: 'Last completed',
                 value: lastLabel,
@@ -810,14 +813,18 @@ class _PermanentDeleteSection extends ConsumerWidget {
   }
 
   void _confirmDelete(BuildContext context, WidgetRef ref) {
-    final c = colors;
     showModalBottomSheet(
       context: context,
-      backgroundColor: c.surface,
+      // Cover the nav bar too; surface comes from the live bottomSheetTheme.
+      useRootNavigator: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (_) => Padding(
+      builder: (sheetCtx) {
+        // Sheet lives on the root navigator: pop and theme via its own
+        // context (the outer one would pop the Tracker page instead).
+        final c = sheetCtx.colors;
+        return Padding(
         padding: const EdgeInsets.fromLTRB(24, 20, 24, 40),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -825,13 +832,13 @@ class _PermanentDeleteSection extends ConsumerWidget {
           children: [
             Text(
               'Delete all history?',
-              style: Theme.of(context).textTheme.titleMedium,
+              style: Theme.of(sheetCtx).textTheme.titleMedium,
             ),
             const SizedBox(height: 10),
             Text(
               'This will permanently remove "${habit.name}" and every date '
               'you logged. It cannot be undone.',
-              style: Theme.of(context)
+              style: Theme.of(sheetCtx)
                   .textTheme
                   .bodyMedium
                   ?.copyWith(color: c.textSecondary, height: 1.6),
@@ -841,7 +848,7 @@ class _PermanentDeleteSection extends ConsumerWidget {
               children: [
                 Expanded(
                   child: GestureDetector(
-                    onTap: () => Navigator.pop(context),
+                    onTap: () => Navigator.pop(sheetCtx),
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       decoration: BoxDecoration(
@@ -853,7 +860,7 @@ class _PermanentDeleteSection extends ConsumerWidget {
                       ),
                       child: Center(
                         child: Text('Keep it',
-                            style: Theme.of(context)
+                            style: Theme.of(sheetCtx)
                                 .textTheme
                                 .bodyMedium
                                 ?.copyWith(
@@ -867,7 +874,7 @@ class _PermanentDeleteSection extends ConsumerWidget {
                 Expanded(
                   child: GestureDetector(
                     onTap: () {
-                      Navigator.pop(context);
+                      Navigator.pop(sheetCtx);
                       ref
                           .read(momentumProvider.notifier)
                           .permanentlyDeleteHabit(habit.id);
@@ -884,7 +891,7 @@ class _PermanentDeleteSection extends ConsumerWidget {
                       ),
                       child: Center(
                         child: Text('Delete forever',
-                            style: Theme.of(context)
+                            style: Theme.of(sheetCtx)
                                 .textTheme
                                 .bodyMedium
                                 ?.copyWith(
@@ -898,7 +905,8 @@ class _PermanentDeleteSection extends ConsumerWidget {
             ),
           ],
         ),
-      ),
+      );
+      },
     );
   }
 }

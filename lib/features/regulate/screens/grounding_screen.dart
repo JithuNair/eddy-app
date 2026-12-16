@@ -85,7 +85,11 @@ class _GroundingScreenState extends State<GroundingScreen> {
                 ],
               ),
             ),
-            Padding(
+            // Full-width header block so its start-aligned title and
+            // subtitle sit under the back chevron (the screen Column centres
+            // narrower children, which centred this block — audit item 15).
+            Container(
+              width: double.infinity,
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -99,17 +103,29 @@ class _GroundingScreenState extends State<GroundingScreen> {
                 ],
               ),
             ),
-            const Spacer(),
-            AnimatedSwitcher(
-              duration: 350.ms,
-              switchInCurve: Curves.easeOut,
-              child: _isIntro
-                  ? _buildIntro(c)
-                  : _isDone
-                      ? _buildDone(c)
-                      : _buildStep(_current!, c),
+            // Centred like the old Spacer/Spacer pair, but scrolls instead
+            // of overflowing the bottom at large text sizes.
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints:
+                        BoxConstraints(minHeight: constraints.maxHeight),
+                    child: Center(
+                      child: AnimatedSwitcher(
+                        duration: 350.ms,
+                        switchInCurve: Curves.easeOut,
+                        child: _isIntro
+                            ? _buildIntro(c)
+                            : _isDone
+                                ? _buildDone(c)
+                                : _buildStep(_current!, c),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
-            const Spacer(),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
               child: _isDone

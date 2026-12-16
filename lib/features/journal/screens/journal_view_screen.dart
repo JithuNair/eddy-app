@@ -41,10 +41,12 @@ class _JournalViewScreenState extends ConsumerState<JournalViewScreen> {
   }
 
   Future<void> _confirmDelete(JournalEntry entry) async {
-    final c = context.colors;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      // Colours from the dialog's own context: follows a live theme switch.
+      builder: (ctx) {
+        final c = ctx.colors;
+        return AlertDialog(
         backgroundColor: c.surface,
         title: Text('Delete this entry?',
             style: TextStyle(color: c.textPrimary)),
@@ -65,7 +67,8 @@ class _JournalViewScreenState extends ConsumerState<JournalViewScreen> {
                     fontWeight: FontWeight.w600)),
           ),
         ],
-      ),
+      );
+      },
     );
     if (confirmed == true && mounted) {
       await ref.read(journalProvider.notifier).delete(entry);

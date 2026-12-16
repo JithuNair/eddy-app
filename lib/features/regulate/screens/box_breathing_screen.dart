@@ -134,7 +134,11 @@ class _BoxBreathingScreenState extends State<BoxBreathingScreen>
                 ],
               ),
             ),
-            Padding(
+            // Full-width header block so its start-aligned title and
+            // subtitle sit under the back chevron (the screen Column centres
+            // narrower children, which centred this block — audit item 15).
+            Container(
+              width: double.infinity,
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
