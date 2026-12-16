@@ -8,7 +8,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'proportional_font.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,38 +45,6 @@ class _FixedRestore extends RestoreNotifier {
   Future<void> checkAndRestore() async {}
 }
 
-/// The app font (Plus Jakarta Sans via google_fonts) is fetched at runtime
-/// and is unavailable in tests, which would fall back to the square-glyph
-/// test font and make every width check meaningless. Register the SDK's
-/// bundled Roboto under the app's family name so text has real proportions.
-Future<void> _loadProportionalFont() async {
-  // flutter_tester lives in <sdk>/bin/cache/artifacts/engine/<platform>/.
-  final artifacts =
-      File(Platform.resolvedExecutable).parent.parent.parent.path;
-  final fonts = '$artifacts${Platform.pathSeparator}material_fonts';
-  Future<ByteData> read(String name) async {
-    final f = File('$fonts${Platform.pathSeparator}$name');
-    if (!f.existsSync()) {
-      fail('Roboto not found at ${f.path}; cannot measure text widths.');
-    }
-    return ByteData.sublistView(await f.readAsBytes());
-  }
-
-  for (final family in [
-    'PlusJakartaSans',
-    'PlusJakartaSans_regular',
-    'PlusJakartaSans_500',
-    'PlusJakartaSans_600',
-    'PlusJakartaSans_700',
-  ]) {
-    final loader = FontLoader(family)
-      ..addFont(read('roboto-regular.ttf'))
-      ..addFont(read('roboto-medium.ttf'))
-      ..addFont(read('roboto-bold.ttf'));
-    await loader.load();
-  }
-}
-
 const _cta = ValueKey('journal-today-cta');
 const _past = ValueKey('journal-past-date-tile');
 const _banner = ValueKey('journal-drive-banner');
@@ -88,7 +56,7 @@ void main() {
   setUpAll(() async {
     hiveDir = await Directory.systemTemp.createTemp('eddy_journal_ui_b');
     Hive.init(hiveDir.path);
-    await _loadProportionalFont();
+    await loadProportionalFont();
   });
 
   tearDownAll(() async {
@@ -205,6 +173,7 @@ void main() {
 
       final cta = tester.getRect(find.byKey(_cta));
       final past = tester.getRect(find.byKey(_past));
+      expect(past.bottom, lessThan(914));
       expect(past.top, greaterThan(cta.bottom), reason: 'stacked');
       expect(past.width, cta.width, reason: 'same full width');
 
@@ -218,11 +187,23 @@ void main() {
       Color on(Color fill) => Color.alphaBlend(fill, t.background);
       final pairs = {
         'CTA title textPrimary/journalSubtle': (t.textPrimary, t.journalSubtle),
-        'CTA date textSecondary/journalSubtle': (t.textSecondary, t.journalSubtle),
-        'Past date textSecondary/surfaceElevated': (t.textSecondary, t.surfaceElevated),
-        'connect banner textSecondary/surfaceElevated': (t.textSecondary, t.surfaceElevated),
-        'restore/progress banner journalText/journal@10%':
-            (t.journalText, on(t.journal.withValues(alpha: 0.1))),
+        'CTA date textSecondary/journalSubtle': (
+          t.textSecondary,
+          t.journalSubtle
+        ),
+        'Discard and Delete': (t.destructiveText, t.surface),
+        'Past date textSecondary/surfaceElevated': (
+          t.textSecondary,
+          t.surfaceElevated
+        ),
+        'connect banner textSecondary/surfaceElevated': (
+          t.textSecondary,
+          t.surfaceElevated
+        ),
+        'restore/progress banner journalText/journal@10%': (
+          t.journalText,
+          on(t.journal.withValues(alpha: 0.1))
+        ),
       };
       pairs.forEach((label, p) {
         test('$name: $label', () {

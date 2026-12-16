@@ -473,7 +473,7 @@ class _ReminderEditorState extends State<_ReminderEditor> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
           24, 24, 24, MediaQuery.of(context).viewInsets.bottom + 24),
       child: Column(
@@ -541,16 +541,17 @@ class _ReminderEditorState extends State<_ReminderEditor> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: c.border),
               ),
-              child: Row(
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
                 children: [
-                  Icon(Icons.schedule_rounded, color: c.remindersText, size: 20),
-                  const SizedBox(width: 12),
+                  Icon(Icons.schedule_rounded,
+                      color: c.remindersText, size: 20),
                   Text(_time.format(context),
                       style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w600,
                           color: c.textPrimary)),
-                  const Spacer(),
                   Text('Change',
                       style: TextStyle(fontSize: 13, color: c.remindersText)),
                 ],
@@ -567,19 +568,31 @@ class _ReminderEditorState extends State<_ReminderEditor> {
                   color: c.textMuted,
                   letterSpacing: 1)),
           const SizedBox(height: 8),
-          Row(
+          Wrap(
+            runSpacing: 6,
             children: List.generate(7, (i) {
               final day = i + 1;
               final selected = _weekdays.contains(day);
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
+              return Semantics(
+                button: true,
+                toggled: selected,
+                label: const [
+                  'Monday',
+                  'Tuesday',
+                  'Wednesday',
+                  'Thursday',
+                  'Friday',
+                  'Saturday',
+                  'Sunday'
+                ][i],
                 child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: () => setState(() {
                     selected ? _weekdays.remove(day) : _weekdays.add(day);
                   }),
                   child: Container(
-                    width: 36,
-                    height: 36,
+                    width: 48,
+                    height: 48,
                     decoration: BoxDecoration(
                       color: selected ? c.remindersSubtle : c.surfaceElevated,
                       shape: BoxShape.circle,
@@ -589,6 +602,7 @@ class _ReminderEditorState extends State<_ReminderEditor> {
                     ),
                     child: Center(
                       child: Text(_dayLabels[i],
+                          semanticsLabel: '',
                           style: TextStyle(
                               fontSize: 12,
                               fontWeight: selected
@@ -651,7 +665,7 @@ class _ReminderEditorState extends State<_ReminderEditor> {
 
           SizedBox(
             width: double.infinity,
-            height: 52,
+            height: 24 + MediaQuery.textScalerOf(context).scale(14) * 2,
             child: FilledButton(
               onPressed: _save,
               style: FilledButton.styleFrom(

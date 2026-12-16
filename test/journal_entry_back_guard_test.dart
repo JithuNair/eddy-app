@@ -75,6 +75,20 @@ void main() {
     expect(find.byType(JournalEntryScreen), findsOneWidget);
   }
 
+  testWidgets('Large text keeps Save inset and date visible', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(411, 914);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpEditor(tester);
+    expect(tester.getRect(find.text('Save')).right, lessThanOrEqualTo(395));
+    expect(tester.getSemantics(find.byIcon(Icons.add_photo_alternate_outlined)).label, 'Add photo');
+    expect(tester.getRect(find.text('Wednesday, December 16')).bottom,
+        lessThan(914));
+    expect(tester.takeException(), isNull);
+  });
+
   Future<void> systemBack(WidgetTester tester) async {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();

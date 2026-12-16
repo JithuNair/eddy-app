@@ -242,7 +242,11 @@ class _HabitChips extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = colors;
     return SizedBox(
-      height: 36,
+      height: 24 +
+          MediaQuery.textScalerOf(context)
+                  .scale(16)
+                  .clamp(16.0, double.infinity) *
+              1.5,
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: habits.map((h) {
@@ -265,8 +269,10 @@ class _HabitChips extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.only(right: 8),
             child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: () => onSelect(h.id),
               child: AnimatedContainer(
+                constraints: const BoxConstraints(minWidth: 48),
                 duration: const Duration(milliseconds: 150),
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(
@@ -361,13 +367,13 @@ class _NavArrow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: SizedBox(
-        width: 40,
-        height: 40,
-        child: Icon(icon, color: color, size: 22),
-      ),
+    return IconButton(
+      onPressed: onTap,
+      tooltip: icon == Icons.chevron_left_rounded
+          ? 'Previous month'
+          : 'Next month',
+      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+      icon: Icon(icon, color: color, size: 22),
     );
   }
 }

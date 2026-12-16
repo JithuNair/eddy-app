@@ -50,7 +50,8 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                   children: [
                     const EddySectionLabel('DURATION'),
                     const SizedBox(height: 12),
-                    Row(
+                    Wrap(
+                      runSpacing: 8,
                       children: _durations
                           .map((m) => Padding(
                                 padding: const EdgeInsets.only(right: 10),

@@ -313,8 +313,8 @@ class _StreamUrlRow extends StatelessWidget {
                       ),
               ),
               const SizedBox(width: 8),
-              GestureDetector(
-                onTap: editing ? onSave : onEdit,
+              TextButton(
+                onPressed: editing ? onSave : onEdit,
                 child: Text(editing ? 'Save' : 'Edit',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: c.textFor(accentColor),
@@ -325,8 +325,8 @@ class _StreamUrlRow extends StatelessWidget {
           ),
           if (!editing) ...[
             const SizedBox(height: 6),
-            GestureDetector(
-              onTap: onUseDefault,
+            TextButton(
+              onPressed: onUseDefault,
               child: Text('Use default: $defaultLabel',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: c.textMuted,

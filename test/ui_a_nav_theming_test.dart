@@ -300,6 +300,10 @@ void main() {
 
       await tester.tap(find.byType(FloatingActionButton));
       await _settle(tester);
+      for (final day in ['Monday', 'Sunday']) {
+        final rect = tester.getSemantics(find.bySemanticsLabel(day)).rect;
+        expect(rect.shortestSide, greaterThanOrEqualTo(48));
+      }
       await tester.tap(find.text('Set reminder'));
       await _settle(tester);
       expect(find.text('Give the reminder a name first.'), findsOneWidget);

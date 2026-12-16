@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import '../../../core/motion/reduce_motion.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/color_tokens.dart';
@@ -13,6 +14,7 @@ class RegulateScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final reduceMotion = reduceMotionOf(context);
     return EddyScaffold(
       accentColor: c.regulate,
       body: SafeArea(
@@ -24,7 +26,7 @@ class RegulateScreen extends StatelessWidget {
                 title: 'Regulate',
                 subtitle: 'Ground yourself first. Everything else follows.',
                 accentColor: c.regulate,
-              ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.04, end: 0),
+              ).enter(reduceMotion, 0),
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
@@ -40,7 +42,7 @@ class RegulateScreen extends StatelessWidget {
                     color: c.regulate,
                     subtle: c.regulateSubtle,
                     onTap: () => context.go('/regulate/sigh'),
-                  ).animate().fadeIn(delay: 80.ms, duration: 400.ms).slideY(begin: 0.04, end: 0),
+                  ).enter(reduceMotion, 80),
                   const SizedBox(height: 14),
                   _RegulateCard(
                     title: 'Box Breathing',
@@ -52,7 +54,7 @@ class RegulateScreen extends StatelessWidget {
                     color: c.regulate,
                     subtle: c.regulateSubtle,
                     onTap: () => context.go('/regulate/box'),
-                  ).animate().fadeIn(delay: 160.ms, duration: 400.ms).slideY(begin: 0.04, end: 0),
+                  ).enter(reduceMotion, 160),
                   const SizedBox(height: 14),
                   _RegulateCard(
                     title: '5-4-3-2-1 Grounding',
@@ -64,18 +66,14 @@ class RegulateScreen extends StatelessWidget {
                     color: c.regulate,
                     subtle: c.regulateSubtle,
                     onTap: () => context.go('/regulate/grounding'),
-                  ).animate().fadeIn(delay: 240.ms, duration: 400.ms).slideY(begin: 0.04, end: 0),
+                  ).enter(reduceMotion, 240),
 
                   // ── Labour breathing — separate, warmer section ────────────
                   const SizedBox(height: 32),
                   const _LabourSectionHeader()
-                      .animate()
-                      .fadeIn(delay: 320.ms, duration: 400.ms),
+                      .enter(reduceMotion, 320, slide: false),
                   const SizedBox(height: 14),
-                  const _LabourCard()
-                      .animate()
-                      .fadeIn(delay: 400.ms, duration: 400.ms)
-                      .slideY(begin: 0.04, end: 0),
+                  const _LabourCard().enter(reduceMotion, 400),
                 ]),
               ),
             ),
@@ -136,9 +134,9 @@ class _LabourCardState extends State<_LabourCard> {
       onTapCancel: () => setState(() => _pressed = false),
       child: AnimatedScale(
         scale: _pressed ? 0.97 : 1.0,
-        duration: const Duration(milliseconds: 120),
+        duration: motionDuration(context, const Duration(milliseconds: 120)),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
+          duration: motionDuration(context, const Duration(milliseconds: 150)),
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -158,59 +156,51 @@ class _LabourCardState extends State<_LabourCard> {
             ),
             boxShadow: EddyGlow.card(c),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: warmSubtle,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(Icons.spa_rounded, color: c.labourText, size: 24),
+          child: _CardLayout(
+            icon: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: warmSubtle,
+                borderRadius: BorderRadius.circular(14),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              child: Icon(Icons.spa_rounded, color: c.labourText, size: 24),
+            ),
+            content: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text('Labour Breathing',
-                              style:
-                                  Theme.of(context).textTheme.titleMedium),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 7, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: warm.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                                color: warm.withValues(alpha: 0.2),
-                                width: 0.5),
-                          ),
-                          child: Text('5 TECHNIQUES',
-                              style: EddyText.tag(c.labourText)),
-                        ),
-                      ],
+                    Text('Labour Breathing',
+                        style: Theme.of(context).textTheme.titleMedium),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 7, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: warm.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                            color: warm.withValues(alpha: 0.2), width: 0.5),
+                      ),
+                      child: Text('5 TECHNIQUES',
+                          style: EddyText.tag(c.labourText)),
                     ),
-                    const SizedBox(height: 3),
-                    Text('Breathe through every stage',
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodySmall
-                            ?.copyWith(color: c.labourText)),
-                    const SizedBox(height: 8),
-                    Text(
-                        'Guided rhythms from early labour to pushing, plus a contraction timer.',
-                        style: Theme.of(context).textTheme.bodyMedium),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 3),
+                Text('Breathe through every stage',
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(color: c.labourText)),
+                const SizedBox(height: 8),
+                Text(
+                    'Guided rhythms from early labour to pushing, plus a contraction timer.',
+                    style: Theme.of(context).textTheme.bodyMedium),
+              ],
+            ),
           ),
         ),
       ),
@@ -258,9 +248,9 @@ class _RegulateCardState extends State<_RegulateCard> {
       onTapCancel: () => setState(() => _pressed = false),
       child: AnimatedScale(
         scale: _pressed ? 0.97 : 1.0,
-        duration: const Duration(milliseconds: 120),
+        duration: motionDuration(context, const Duration(milliseconds: 120)),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
+          duration: motionDuration(context, const Duration(milliseconds: 150)),
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: _pressed ? c.surfaceElevated : c.surface,
@@ -281,85 +271,113 @@ class _RegulateCardState extends State<_RegulateCard> {
             ),
             boxShadow: EddyGlow.card(c),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Icon box with ripple
-              SizedBox(
-                width: 52,
-                height: 52,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
+          child: _CardLayout(
+            icon:
+                // Icon box with ripple
+                SizedBox(
+              width: 52,
+              height: 52,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  if (!reduceMotionOf(context))
                     RippleCircle(
                       color: widget.color,
                       size: 52,
                       ringCount: 2,
                       period: const Duration(seconds: 4),
                     ),
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: widget.subtle,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: Image.asset(
-                          widget.iconAsset,
-                          fit: BoxFit.contain,
-                        ),
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: widget.subtle,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Image.asset(
+                        widget.iconAsset,
+                        fit: BoxFit.contain,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+            content: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            widget.title,
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 7, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: widget.color.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                                color: widget.color.withValues(alpha: 0.2),
-                                width: 0.5),
-                          ),
-                          child: Text(widget.tag,
-                              style: EddyText.tag(c.textFor(widget.color))),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
                     Text(
-                      widget.subtitle,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: c.textFor(widget.color),
-                          ),
+                      widget.title,
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    const SizedBox(height: 8),
-                    Text(widget.description,
-                        style: Theme.of(context).textTheme.bodyMedium),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 7, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: widget.color.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                            color: widget.color.withValues(alpha: 0.2),
+                            width: 0.5),
+                      ),
+                      child: Text(widget.tag,
+                          style: EddyText.tag(c.textFor(widget.color))),
+                    ),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 3),
+                Text(
+                  widget.subtitle,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: c.textFor(widget.color),
+                      ),
+                ),
+                const SizedBox(height: 8),
+                Text(widget.description,
+                    style: Theme.of(context).textTheme.bodyMedium),
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+}
+
+class _CardLayout extends StatelessWidget {
+  const _CardLayout({required this.icon, required this.content});
+
+  final Widget icon;
+  final Widget content;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, constraints) {
+      if (constraints.maxWidth <
+          68 + MediaQuery.textScalerOf(context).scale(16) * 10) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [icon, const SizedBox(height: 12), content],
+        );
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [icon, const SizedBox(width: 16), Expanded(child: content)],
+      );
+    });
+  }
+}
+
+extension on Widget {
+  Widget enter(bool reduceMotion, int delayMs, {bool slide = true}) {
+    if (reduceMotion) return this;
+    final fade = animate().fadeIn(delay: delayMs.ms, duration: 400.ms);
+    return slide ? fade.slideY(begin: 0.04, end: 0) : fade;
   }
 }

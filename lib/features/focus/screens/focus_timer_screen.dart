@@ -43,8 +43,10 @@ class FocusTimerScreen extends ConsumerWidget {
               Row(
                 children: [
                   GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () => _easeOut(context, ref),
                     child: Container(
+                      constraints: const BoxConstraints(minHeight: 48),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 8),
                       decoration: BoxDecoration(
@@ -87,16 +89,18 @@ class FocusTimerScreen extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(timer.remainingLabel,
-                        style: Theme.of(context)
-                            .textTheme
-                            .displayLarge
-                            ?.copyWith(
-                              fontSize: 52,
-                              fontWeight: FontWeight.w300,
-                              letterSpacing: 2,
-                              color: c.textPrimary,
-                            )),
+                    FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(timer.remainingLabel,
+                            style: Theme.of(context)
+                                .textTheme
+                                .displayLarge
+                                ?.copyWith(
+                                  fontSize: 52,
+                                  fontWeight: FontWeight.w300,
+                                  letterSpacing: 2,
+                                  color: c.textPrimary,
+                                ))),
                     const SizedBox(height: 4),
                     Text('remaining',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -165,6 +169,7 @@ class _SoundControl extends StatelessWidget {
                 ),
               ),
               GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: () {
                   if (sound.isPlaying) {
                     notifier.stop();
@@ -173,8 +178,8 @@ class _SoundControl extends StatelessWidget {
                   }
                 },
                 child: Container(
-                  width: 36,
-                  height: 36,
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
                     color: c.focusSubtle,
                     shape: BoxShape.circle,
@@ -185,6 +190,7 @@ class _SoundControl extends StatelessWidget {
                         : sound.isPlaying
                             ? Icons.pause_rounded
                             : Icons.play_arrow_rounded,
+                    semanticLabel: sound.isPlaying ? 'Pause' : 'Play',
                     color: c.focusText,
                     size: 20,
                   ),

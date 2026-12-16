@@ -11,6 +11,10 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
   final Color textSecondary;
   final Color textMuted;
 
+  Color get destructiveText => surface.computeLuminance() > 0.5
+      ? const Color(0xFFB3261E)
+      : const Color(0xFFFFB4AB);
+
   final Color regulate;
   final Color regulateSubtle;
   final Color focus;

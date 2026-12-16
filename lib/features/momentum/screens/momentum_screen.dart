@@ -39,8 +39,10 @@ class MomentumScreen extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () => context.go('/momentum/tracker'),
                     child: Container(
+                      constraints: const BoxConstraints(minHeight: 48),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
@@ -163,7 +165,11 @@ class _HabitCard extends StatelessWidget {
                 excludeSemantics: true,
                 child: GestureDetector(
                   onTap: () => _showOptions(context),
-                  child: Icon(Icons.more_horiz, color: c.textMuted, size: 20),
+                  behavior: HitTestBehavior.opaque,
+                  child: SizedBox.square(
+                      dimension: 48,
+                      child:
+                          Icon(Icons.more_horiz, color: c.textMuted, size: 20)),
                 ),
               ),
             ],
@@ -508,6 +514,7 @@ class _AddButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () => _showAddSheet(context),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),

@@ -377,9 +377,6 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
               }
             },
           ),
-          title: Text(_formatDate(_date),
-              style: TextStyle(
-                  fontSize: 15, color: c.textSecondary, fontWeight: FontWeight.w500)),
           actions: [
             if (_saving)
               const Padding(
@@ -399,6 +396,7 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
                         fontWeight: FontWeight.w700,
                         fontSize: 15)),
               ),
+            const SizedBox(width: 16),
           ],
         ),
         body: GestureDetector(
@@ -408,6 +406,12 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(_formatDate(_date),
+                    style: TextStyle(
+                        fontSize: 15,
+                        color: c.textSecondary,
+                        fontWeight: FontWeight.w500)),
+                const SizedBox(height: 8),
                 // Heading
                 _Field(
                   controller: _headingCtrl,
@@ -506,33 +510,32 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
       builder: (ctx) {
         final c = ctx.colors;
         return AlertDialog(
-        backgroundColor: c.surface,
-        title: Text('Discard changes?',
-            style: TextStyle(color: c.textPrimary)),
-        content: Text('Your unsaved changes will be lost.',
-            style: TextStyle(color: c.textSecondary)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text('Keep editing',
-                style: TextStyle(color: c.textSecondary)),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              // Clear the guard first so the PopScope lets this pop through.
-              setState(() => _dirty = false);
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) context.pop();
-              });
-            },
-            child: Text('Discard',
-                style: TextStyle(
-                    color: Colors.redAccent,
-                    fontWeight: FontWeight.w600)),
-          ),
-        ],
-      );
+          backgroundColor: c.surface,
+          title:
+              Text('Discard changes?', style: TextStyle(color: c.textPrimary)),
+          content: Text('Your unsaved changes will be lost.',
+              style: TextStyle(color: c.textSecondary)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Keep editing',
+                  style: TextStyle(color: c.textSecondary)),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                // Clear the guard first so the PopScope lets this pop through.
+                setState(() => _dirty = false);
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) context.pop();
+                });
+              },
+              child: Text('Discard',
+                  style: TextStyle(
+                      color: c.destructiveText, fontWeight: FontWeight.w600)),
+            ),
+          ],
+        );
       },
     );
   }
@@ -708,6 +711,7 @@ class _PhotoStrip extends StatelessWidget {
                     style: BorderStyle.solid),
               ),
               child: Icon(Icons.add_photo_alternate_outlined,
+                  semanticLabel: 'Add photo',
                   color: c.textFor(accentColor), size: 28),
             ),
           ),
@@ -764,13 +768,20 @@ class _PhotoThumb extends StatelessWidget {
           right: 12,
           child: GestureDetector(
             onTap: onRemove,
-            child: Container(
-              width: 20,
-              height: 20,
-              decoration: const BoxDecoration(
-                  color: Colors.black54, shape: BoxShape.circle),
-              child: const Icon(Icons.close, size: 12, color: Colors.white),
-            ),
+            behavior: HitTestBehavior.opaque,
+            child: SizedBox.square(
+                dimension: 48,
+                child: Align(
+                    alignment: Alignment.topRight,
+                    child: Container(
+                      width: 20,
+                      height: 20,
+                      decoration: const BoxDecoration(
+                          color: Colors.black54, shape: BoxShape.circle),
+                      child: const Icon(Icons.close,
+                          semanticLabel: 'Remove photo',
+                          size: 12, color: Colors.white),
+                    ))),
           ),
         ),
       ],
@@ -832,8 +843,10 @@ class _VoiceSection extends StatelessWidget {
       children: [
         // Record button
         GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: isRecording ? onStopRecord : onStartRecord,
           child: AnimatedContainer(
+            constraints: const BoxConstraints(minHeight: 48),
             duration: const Duration(milliseconds: 200),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
@@ -855,13 +868,16 @@ class _VoiceSection extends StatelessWidget {
                   size: 22,
                 ),
                 const SizedBox(width: 10),
-                Text(
+                Flexible(
+                    child: Text(
                   isRecording ? 'Tap to stop recording' : 'Record voice note',
                   style: TextStyle(
-                      color: isRecording ? Colors.redAccent : c.textFor(accentColor),
+                      color: isRecording
+                          ? c.destructiveText
+                          : c.textFor(accentColor),
                       fontWeight: FontWeight.w500,
                       fontSize: 14),
-                ),
+                )),
                 if (isRecording) ...[
                   const SizedBox(width: 8),
                   _RecordingDot(),
@@ -889,10 +905,11 @@ class _VoiceSection extends StatelessWidget {
                 child: Row(
                   children: [
                     GestureDetector(
+                      behavior: HitTestBehavior.opaque,
                       onTap: () => onTogglePlay(path),
                       child: Container(
-                        width: 34,
-                        height: 34,
+                        width: 48,
+                        height: 48,
                         decoration: BoxDecoration(
                           color: accentColor.withValues(alpha: 0.15),
                           shape: BoxShape.circle,
@@ -901,6 +918,9 @@ class _VoiceSection extends StatelessWidget {
                           isPlaying
                               ? Icons.pause_rounded
                               : Icons.play_arrow_rounded,
+                          semanticLabel: isPlaying
+                              ? 'Pause voice note ${i + 1}'
+                              : 'Play voice note ${i + 1}',
                           color: c.textFor(accentColor),
                           size: 20,
                         ),
@@ -916,8 +936,12 @@ class _VoiceSection extends StatelessWidget {
                     ),
                     GestureDetector(
                       onTap: () => onRemove(path),
-                      child: Icon(Icons.delete_outline_rounded,
-                          size: 18, color: c.textMuted),
+                      behavior: HitTestBehavior.opaque,
+                      child: SizedBox.square(
+                          dimension: 48,
+                          child: Icon(Icons.delete_outline_rounded,
+                              semanticLabel: 'Remove voice note ${i + 1}',
+                              size: 18, color: c.textMuted)),
                     ),
                   ],
                 ),
@@ -988,8 +1012,10 @@ class _MusicTile extends StatelessWidget {
     final hasMusic = musicUrl != null && musicUrl!.isNotEmpty;
 
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: hasMusic ? c.journal.withValues(alpha: 0.08) : c.surfaceElevated,
@@ -1039,9 +1065,11 @@ class _MusicTile extends StatelessWidget {
                         mode: LaunchMode.externalApplication);
                   }
                 },
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 8),
+                behavior: HitTestBehavior.opaque,
+                child: SizedBox.square(
+                  dimension: 48,
                   child: Icon(Icons.open_in_new_rounded,
+                      semanticLabel: 'Open music link',
                       color: c.journalText, size: 18),
                 ),
               ),

@@ -48,6 +48,15 @@ void main() {
     final today = tester.getSemantics(todayFinder);
     final options = tester.getSemantics(optionsFinder);
 
+    for (final node in [
+      today,
+      options,
+      tester.getSemantics(find.text('Tracker'))
+    ]) {
+      expect(node.rect.width, greaterThanOrEqualTo(48));
+      expect(node.rect.height, greaterThanOrEqualTo(48));
+    }
+
     // Separate nodes: Today is not merged into the card / options node.
     expect(today.id, isNot(options.id));
     expect(today.label, 'Today');

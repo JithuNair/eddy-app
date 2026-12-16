@@ -47,27 +47,25 @@ class _JournalViewScreenState extends ConsumerState<JournalViewScreen> {
       builder: (ctx) {
         final c = ctx.colors;
         return AlertDialog(
-        backgroundColor: c.surface,
-        title: Text('Delete this entry?',
-            style: TextStyle(color: c.textPrimary)),
-        content: Text(
-            'This entry and all its photos and voice notes will be permanently deleted.',
-            style: TextStyle(color: c.textSecondary)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child:
-                Text('Keep it', style: TextStyle(color: c.textSecondary)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete',
-                style: TextStyle(
-                    color: Colors.redAccent,
-                    fontWeight: FontWeight.w600)),
-          ),
-        ],
-      );
+          backgroundColor: c.surface,
+          title: Text('Delete this entry?',
+              style: TextStyle(color: c.textPrimary)),
+          content: Text(
+              'This entry and all its photos and voice notes will be permanently deleted.',
+              style: TextStyle(color: c.textSecondary)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text('Keep it', style: TextStyle(color: c.textSecondary)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text('Delete',
+                  style: TextStyle(
+                      color: c.destructiveText, fontWeight: FontWeight.w600)),
+            ),
+          ],
+        );
       },
     );
     if (confirmed == true && mounted) {
@@ -113,8 +111,7 @@ class _JournalViewScreenState extends ConsumerState<JournalViewScreen> {
                 context.push('/journal/entry/${entry.id}'),
           ),
           IconButton(
-            icon: const Icon(Icons.delete_outline_rounded,
-                color: Colors.redAccent),
+            icon: Icon(Icons.delete_outline_rounded, color: c.destructiveText),
             onPressed: () => _confirmDelete(entry),
           ),
         ],

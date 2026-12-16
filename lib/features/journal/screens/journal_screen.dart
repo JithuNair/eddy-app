@@ -226,6 +226,17 @@ class _JournalContentState extends ConsumerState<_JournalContent> {
               ),
             ),
 
+            // Today + Past date row
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
+                child: _TodayAndPastRow(
+                  today: _TodayCta(count: todayCount),
+                  past: _PastDateButton(onTap: () => _pickPastDate(context)),
+                ),
+              ),
+            ),
+
             // Drive banner: at most one, chosen from the sign-in and
             // restore state (see journalDriveBannerFor).
             if (banner != JournalDriveBanner.none)
@@ -243,17 +254,6 @@ class _JournalContentState extends ConsumerState<_JournalContent> {
                   ),
                 ),
               ),
-
-            // Today + Past date row
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
-                child: _TodayAndPastRow(
-                  today: _TodayCta(count: todayCount),
-                  past: _PastDateButton(onTap: () => _pickPastDate(context)),
-                ),
-              ),
-            ),
 
             // Empty state
             if (entries.isEmpty)
