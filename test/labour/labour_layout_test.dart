@@ -251,6 +251,11 @@ void main() {
         brightness: Brightness.dark);
     final tap = tester.widget<Text>(find.text('TAP'));
     expect(tap.style?.color, ColorTokens.dark.onLabour);
+    // The label sits on a solid labour fill (the orb itself is translucent).
+    final pill = tester.widget<Container>(find
+        .ancestor(of: find.text('TAP'), matching: find.byType(Container))
+        .first);
+    expect((pill.decoration as BoxDecoration).color, ColorTokens.dark.labour);
     await unmount(tester);
   });
 }

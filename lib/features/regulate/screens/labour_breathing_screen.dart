@@ -413,13 +413,24 @@ class _LabourBreathingScreenState extends State<LabourBreathingScreen>
                         color: c.labour,
                         minSize: 110,
                         maxSize: 210,
+                        // The orb is a translucent tint, which in dark
+                        // mode is too dim for ink (3.2:1). The label sits on
+                        // a solid `labour` pill so onLabour gets its 9:1.
                         centerChild: _phase == _Phase.ready
-                            ? Text('TAP',
-                                style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 2,
-                                    color: c.onLabour))
+                            ? Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: c.labour,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text('TAP',
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 2,
+                                        color: c.onLabour)),
+                              )
                             : null,
                       ),
                     ),
