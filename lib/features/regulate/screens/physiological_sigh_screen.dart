@@ -10,6 +10,9 @@ import '../../../core/widgets/breathing_orb.dart';
 
 enum _SighPhase { ready, inhale1, inhale2, exhale, done }
 
+/// The solid pill behind the orb "TAP" label (dark mode only).
+const sighTapPillKey = ValueKey('sighTapPill');
+
 class PhysiologicalSighScreen extends StatefulWidget {
   const PhysiologicalSighScreen({super.key});
 
@@ -184,13 +187,40 @@ class _PhysiologicalSighScreenState extends State<PhysiologicalSighScreen>
                           Icon(Icons.air_rounded,
                               size: 26, color: c.onRegulate),
                           const SizedBox(height: 4),
-                          Text('TAP',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: c.onRegulate,
-                                letterSpacing: 2,
-                              )),
+                          // Dark mode: the translucent orb pulses down to
+                          // ~3.9:1 behind the label, so it sits on a solid
+                          // regulate pill (10.5:1). The pill is painted
+                          // outside the text box, so layout is unchanged.
+                          // Light mode keeps the bare label: the pale orb
+                          // reads higher (~10:1) than a regulate pill would.
+                          Stack(
+                            clipBehavior: Clip.none,
+                            alignment: Alignment.center,
+                            children: [
+                              if (Theme.of(context).brightness ==
+                                  Brightness.dark)
+                                Positioned(
+                                  left: -10,
+                                  right: -10,
+                                  top: -4,
+                                  bottom: -4,
+                                  child: DecoratedBox(
+                                    key: sighTapPillKey,
+                                    decoration: BoxDecoration(
+                                      color: c.regulate,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                ),
+                              Text('TAP',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: c.onRegulate,
+                                    letterSpacing: 2,
+                                  )),
+                            ],
+                          ),
                         ],
                       ),
                     )
