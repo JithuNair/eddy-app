@@ -595,7 +595,12 @@ class _SighStepBar extends StatelessWidget {
         for (var i = 0; i < steps.length; i++)
           Container(
             key: ValueKey('sighStep$i'),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            // The inactive border is 0.4dp thinner; pad by the difference so
+            // every pill is the same size and nothing shifts between phases.
+            padding: EdgeInsets.symmetric(
+              horizontal: i == active ? 12 : 12.4,
+              vertical: i == active ? 6 : 6.4,
+            ),
             decoration: BoxDecoration(
               color: i == active ? c.regulateSubtle : c.surface,
               borderRadius: BorderRadius.circular(16),

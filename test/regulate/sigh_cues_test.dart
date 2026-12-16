@@ -108,9 +108,15 @@ void main() {
       expect(active(), [false, true, false]);
       await tester.pump(const Duration(milliseconds: 800));
       expect(active(), [false, false, true]);
+      final activeSize =
+          tester.getSize(find.byKey(const ValueKey('sighStep2')));
       await tester.pump(const Duration(milliseconds: 4000));
       expect(currentLabel(tester), 'Pause');
       expect(active(), [false, false, false]);
+      // Same pill size active or not (the border width differs), so the
+      // Wrap run height and everything below it never shift.
+      expect(
+          tester.getSize(find.byKey(const ValueKey('sighStep2'))), activeSize);
       expect(countdownText(tester), '1s');
       await unmountSigh(tester);
     });
