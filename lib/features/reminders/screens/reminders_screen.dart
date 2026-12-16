@@ -131,14 +131,28 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen>
   }
 
   Future<void> _showEditor(BuildContext context, Reminder? existing) async {
-    final savedEnabled = await showModalBottomSheet<bool>(
-      context: context,
+    // Same route showModalBottomSheet builds, kept so we can await
+    // `route.completed`, which resolves only after the exit animation.
+    // showModalBottomSheet's future resolves when the pop *starts*: if the
+    // banner is inserted then, the page is still behind the sheet's modal
+    // barrier (semantics blocked) and the list's semantics node keeps its
+    // old position after the barrier goes (QC F1).
+    final navigator = Navigator.of(context);
+    final l10n = MaterialLocalizations.of(context);
+    final route = ModalBottomSheetRoute<bool>(
+      builder: (_) => _ReminderEditor(existing: existing, ref: ref),
+      capturedThemes:
+          InheritedTheme.capture(from: context, to: navigator.context),
       isScrollControlled: true,
+      barrierLabel: l10n.scrimLabel,
+      barrierOnTapHint: l10n.scrimOnTapHint(l10n.bottomSheetLabel),
       backgroundColor: context.colors.surface,
+      modalBarrierColor: Theme.of(context).bottomSheetTheme.modalBarrierColor,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (_) => _ReminderEditor(existing: existing, ref: ref),
     );
+    navigator.push(route);
+    final savedEnabled = await route.completed;
     if (savedEnabled == null || !mounted) return;
     // Right after the sheet closes: maybe ask for notifications, re-check.
     await ref
