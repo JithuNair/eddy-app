@@ -5,6 +5,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/color_tokens.dart';
 import '../../../core/widgets/eddy_scaffold.dart';
+import '../../../core/motion/reduce_motion.dart';
 
 enum _BoxPhase { ready, inhale, holdIn, exhale, holdOut }
 
@@ -58,6 +59,11 @@ class _BoxBreathingScreenState extends State<BoxBreathingScreen>
   }
 
   void _animateForPhase(_BoxPhase phase) {
+    // Reduced motion: a static box at mid size; label + countdown carry it.
+    if (reduceMotionOf(context)) {
+      _squareController.value = 0.5;
+      return;
+    }
     switch (phase) {
       case _BoxPhase.inhale:
         _squareController.animateTo(1.0,
@@ -86,7 +92,12 @@ class _BoxBreathingScreenState extends State<BoxBreathingScreen>
 
   void _stop() {
     _timer?.cancel();
-    _squareController.animateTo(0.0, duration: 600.ms, curve: Curves.easeOut);
+    if (reduceMotionOf(context)) {
+      _squareController.value = 0.0;
+    } else {
+      _squareController.animateTo(0.0,
+          duration: 600.ms, curve: Curves.easeOut);
+    }
     setState(() {
       _phase = _BoxPhase.ready;
       _completedRounds = 0;
@@ -226,7 +237,8 @@ class _BoxBreathingScreenState extends State<BoxBreathingScreen>
             const Spacer(),
 
             AnimatedSwitcher(
-              duration: const Duration(milliseconds: 600),
+              duration:
+                  motionDuration(context, const Duration(milliseconds: 600)),
               switchInCurve: Curves.easeIn,
               switchOutCurve: Curves.easeOut,
               transitionBuilder: (child, animation) =>

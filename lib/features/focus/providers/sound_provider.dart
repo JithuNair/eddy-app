@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 import '../models/sound_option.dart';
+import '../services/sound_prefs_store.dart';
 
 class SoundState {
   final SoundOption selected;
@@ -41,7 +42,11 @@ class SoundState {
 }
 
 class SoundNotifier extends StateNotifier<SoundState> {
-  final AudioPlayer _player = AudioPlayer();
+  final AudioPlayer _player;
+  final SoundPrefsStore? _prefs;
+
+  /// Set once the user picks a sound, so a slow restore can't override it.
+  bool _userPicked = false;
   double _playerVolume = 0;
   Timer? _fadeTimer;
   Timer? _reconnectTimer;
@@ -50,8 +55,10 @@ class SoundNotifier extends StateNotifier<SoundState> {
   static const _fadeSteps = 24;
   static const _maxReconnectAttempts = 8;
 
-  SoundNotifier()
-      : super(SoundState(
+  SoundNotifier({SoundPrefsStore? prefs, AudioPlayer? player})
+      : _prefs = prefs,
+        _player = player ?? AudioPlayer(),
+        super(SoundState(
           selected: kBundledSounds[0],
           volume: 0.65,
           isPlaying: false,
@@ -71,6 +78,30 @@ class SoundNotifier extends StateNotifier<SoundState> {
         _onStreamError();
       }
     });
+    _restore();
+  }
+
+  /// Restores the last picked sound (and custom stream URL).
+  Future<void> _restore() async {
+    final saved = await _prefs?.load();
+    if (saved == null || !mounted || _userPicked || state.isPlaying) return;
+    final url = saved.customStreamUrl ?? state.customStreamUrl;
+    final SoundOption option;
+    if (saved.selectedId == 'stream') {
+      option = streamSoundOption(url);
+    } else {
+      final match = kBundledSounds.where((s) => s.id == saved.selectedId);
+      if (match.isEmpty) return;
+      option = match.first;
+    }
+    state = state.copyWith(selected: option, customStreamUrl: url);
+  }
+
+  void _persist() {
+    _prefs?.save(SoundPrefs(
+      selectedId: state.selected.id,
+      customStreamUrl: state.customStreamUrl,
+    ));
   }
 
   void _onStreamError() {
@@ -93,10 +124,12 @@ class SoundNotifier extends StateNotifier<SoundState> {
   }
 
   Future<void> select(SoundOption sound) async {
+    _userPicked = true;
     if (sound.id == state.selected.id) return;
     final wasPlaying = state.isPlaying;
     await _fadeOutAndStop();
     state = state.copyWith(selected: sound, isPlaying: false, clearError: true);
+    _persist();
     if (wasPlaying && sound.source != SoundSource.none) {
       await play();
     }
@@ -190,8 +223,7 @@ class SoundNotifier extends StateNotifier<SoundState> {
       if (!completer.isCompleted) completer.complete();
     });
     await completer.future.timeout(
-        _fadeDuration + const Duration(milliseconds: 300),
-        onTimeout: () async {
+        _fadeDuration + const Duration(milliseconds: 300), onTimeout: () async {
       await _player.stop();
     });
   }
@@ -213,6 +245,7 @@ class SoundNotifier extends StateNotifier<SoundState> {
   }
 
   Future<void> setCustomStreamUrl(String url) async {
+    _userPicked = true;
     final updated = streamSoundOption(url);
     await _fadeOutAndStop();
     state = state.copyWith(
@@ -221,6 +254,7 @@ class SoundNotifier extends StateNotifier<SoundState> {
       isPlaying: false,
       clearError: true,
     );
+    _persist();
   }
 
   @override
@@ -232,5 +266,5 @@ class SoundNotifier extends StateNotifier<SoundState> {
   }
 }
 
-final soundProvider =
-    StateNotifierProvider<SoundNotifier, SoundState>((ref) => SoundNotifier());
+final soundProvider = StateNotifierProvider<SoundNotifier, SoundState>(
+    (ref) => SoundNotifier(prefs: ref.read(soundPrefsStoreProvider)));

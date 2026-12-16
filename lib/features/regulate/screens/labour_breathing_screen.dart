@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/color_tokens.dart';
 import '../../../core/widgets/breathing_orb.dart';
+import '../../../core/motion/reduce_motion.dart';
 import '../models/contraction.dart';
 import '../services/contraction_store.dart';
 
@@ -168,15 +169,22 @@ class _LabourBreathingScreenState extends State<LabourBreathingScreen>
     });
     HapticFeedback.lightImpact();
 
-    switch (phase) {
-      case _Phase.inhale:
-        _orb.animateTo(1.0,
-            duration: Duration(seconds: duration), curve: Curves.easeInOut);
-      case _Phase.exhale:
-        _orb.animateTo(0.0,
-            duration: Duration(seconds: duration), curve: Curves.easeInOut);
-      default:
-        break;
+    // Reduced motion: a static orb at mid size; label + count carry it.
+    if (reduceMotionOf(context)) {
+      _orb.value = 0.5;
+    } else {
+      switch (phase) {
+        case _Phase.inhale:
+          _orb.animateTo(1.0,
+              duration: Duration(seconds: duration),
+              curve: Curves.easeInOut);
+        case _Phase.exhale:
+          _orb.animateTo(0.0,
+              duration: Duration(seconds: duration),
+              curve: Curves.easeInOut);
+        default:
+          break;
+      }
     }
 
     _timer?.cancel();
@@ -209,8 +217,12 @@ class _LabourBreathingScreenState extends State<LabourBreathingScreen>
 
   void _stopBreathing() {
     _timer?.cancel();
-    _orb.animateTo(0.0,
-        duration: const Duration(milliseconds: 500), curve: Curves.easeOut);
+    if (reduceMotionOf(context)) {
+      _orb.value = 0.0;
+    } else {
+      _orb.animateTo(0.0,
+          duration: const Duration(milliseconds: 500), curve: Curves.easeOut);
+    }
     setState(() => _phase = _Phase.ready);
   }
 
@@ -443,7 +455,8 @@ class _LabourBreathingScreenState extends State<LabourBreathingScreen>
                     padding: const EdgeInsets.symmetric(horizontal: 24),
                     child: Center(
                       child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 400),
+                        duration: motionDuration(
+                            context, const Duration(milliseconds: 400)),
                         transitionBuilder: (child, animation) =>
                             FadeTransition(opacity: animation, child: child),
                         child: Column(
@@ -820,7 +833,8 @@ class _ContractionTimerState extends ConsumerState<_ContractionTimer> {
                 key: labourTimerButtonKey,
                 onTap: _toggle,
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
+                  duration: motionDuration(
+                      context, const Duration(milliseconds: 200)),
                   width: 76,
                   height: 76,
                   decoration: BoxDecoration(
@@ -1049,7 +1063,8 @@ class _TechniqueChip extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
+            duration: motionDuration(
+                context, const Duration(milliseconds: 160)),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(

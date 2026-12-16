@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/color_tokens.dart';
+import '../../../core/motion/reduce_motion.dart';
 import '../../../core/widgets/eddy_scaffold.dart';
 import '../../../core/widgets/eddy_header.dart';
 import '../../../core/widgets/eddy_section_label.dart';
@@ -131,9 +132,9 @@ class _DurationChip extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
+        duration: motionDuration(context, const Duration(milliseconds: 160)),
         width: 52,
-        height: 44,
+        height: 48, // 48dp tap target
         decoration: BoxDecoration(
           color: selected ? c.focusSubtle : c.surface,
           borderRadius: BorderRadius.circular(12),

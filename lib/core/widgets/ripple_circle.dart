@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import '../motion/reduce_motion.dart';
 
 /// Expanding concentric ripple rings — the Eddy water-current signature.
 /// Self-animated, no external controller needed.
@@ -27,8 +28,20 @@ class _RippleCircleState extends State<RippleCircle>
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(vsync: this, duration: widget.period)
-      ..repeat();
+    _ctrl = AnimationController(vsync: this, duration: widget.period);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reduced motion: hold the rings still instead of rippling forever.
+    if (reduceMotionOf(context)) {
+      _ctrl
+        ..stop()
+        ..value = 0.5;
+    } else if (!_ctrl.isAnimating) {
+      _ctrl.repeat();
+    }
   }
 
   @override
