@@ -47,22 +47,27 @@ const _techniqueNames = [
 ];
 
 Future<void> pumpLabour(WidgetTester tester, MemoryContractionStore store,
-    {double scale = 1.0, Brightness brightness = Brightness.light}) async {
+    {double scale = 1.0,
+    Brightness brightness = Brightness.light,
+    bool? reduceMotion,
+    String? fontFamily}) async {
   tester.view.physicalSize = const Size(1080, 2400);
-  tester.view.devicePixelRatio = 2.625;
+  tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
     overrides: [contractionStoreProvider.overrideWithValue(store)],
     child: MaterialApp(
       theme: ThemeData(
         brightness: brightness,
+        fontFamily: fontFamily,
         extensions: [
           brightness == Brightness.dark ? ColorTokens.dark : ColorTokens.light
         ],
       ),
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(scale)),
+        data: MediaQuery.of(context).copyWith(
+            disableAnimations: reduceMotion,
+            textScaler: TextScaler.linear(scale)),
         child: child!,
       ),
       home: const LabourBreathingScreen(),
@@ -87,8 +92,8 @@ Future<void> tapVisible(WidgetTester tester, Finder f) async {
 /// Technique chips live in a horizontal scroller: scroll it to the chip.
 Future<void> selectTechnique(WidgetTester tester, String name) async {
   final chips = find
-      .byWidgetPredicate((w) =>
-          w is Scrollable && w.axisDirection == AxisDirection.right)
+      .byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.right)
       .first;
   await tester.ensureVisible(chips);
   await tester.pump();
@@ -131,8 +136,9 @@ void main() {
               reason: '$name at ${i * 250}ms');
         }
         // Back to ready (Cleansing Breath already returned by itself).
-        final stop = find.text('Stop');
-        if (tester.widget<Visibility>(find
+        final stop = find.text('End breathing');
+        if (tester
+            .widget<Visibility>(find
                 .ancestor(of: stop, matching: find.byType(Visibility))
                 .first)
             .visible) {
@@ -145,8 +151,7 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets(
-        'START/STOP stays put through timer states (text scale $scale)',
+    testWidgets('START/STOP stays put through timer states (text scale $scale)',
         (tester) async {
       await pumpLabour(tester, MemoryContractionStore(), scale: scale);
       final base = buttonTop(tester);
@@ -189,7 +194,15 @@ void main() {
     expect(store.writes, 2);
     expect(store.log.activeStart, isNull);
     expect(store.log.items, hasLength(1));
-    expect(find.text(labourTimerEmptyHint), findsNothing);
+    expect(
+        tester
+            .widget<Visibility>(find
+                .ancestor(
+                    of: find.text(labourTimerEmptyHint),
+                    matching: find.byType(Visibility))
+                .first)
+            .visible,
+        isFalse);
     expect(clearVisible(tester), isTrue);
     await unmount(tester);
   });

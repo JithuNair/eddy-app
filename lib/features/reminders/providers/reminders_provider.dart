@@ -10,7 +10,11 @@ class RemindersNotifier extends StateNotifier<List<Reminder>> {
   late Box _box;
   final Ref _ref;
 
-  RemindersNotifier(this._ref) : super([]) {
+  final NotificationService _notifications;
+
+  RemindersNotifier(this._ref, {NotificationService? notifications})
+      : _notifications = notifications ?? NotificationService.instance,
+        super([]) {
     _load();
   }
 
@@ -27,20 +31,47 @@ class RemindersNotifier extends StateNotifier<List<Reminder>> {
   static int _byTime(Reminder a, Reminder b) =>
       (a.hour * 60 + a.minute).compareTo(b.hour * 60 + b.minute);
 
-  /// Backup to Drive in the background (fire-and-forget, same as Momentum).
-  void _backup() {
-    _ref
-        .read(driveBackupServiceProvider)
-        .backupReminders(state.map((r) => r.toJson()).toList());
+  // Undo only needs a corrective upload when another change has already
+  // queued a snapshot without this reminder (e.g. a previous bar closed).
+  final _pending = <String, int>{};
+  int _backupRevision = 0;
+  Future<void> _backupTail = Future.value();
+  final _alarmTails = <String, Future<void>>{};
+
+  void commitBackup(String id) {
+    if (_pending.remove(id) != null) _backup();
   }
 
-  /// Schedules without ever failing the save: permissions or plugin errors
-  /// only degrade the alarm (inexact / not scheduled), never the reminder.
-  Future<void> _scheduleSafely(Reminder r) async {
-    try {
-      await NotificationService.instance.schedule(r);
-    } catch (_) {}
+  /// Backup to Drive in the background (fire-and-forget, same as Momentum).
+  void _backup() {
+    final drive = _ref.read(driveBackupServiceProvider);
+    _backupRevision++;
+    final snapshot = state;
+    _backupTail = _backupTail.then(
+        (_) => drive.backupReminders(snapshot.map((r) => r.toJson()).toList()));
   }
+
+  // Order operations per reminder so a slow cancel cannot erase Undo's alarm.
+  Future<void> _alarm(Reminder r, Future<void> Function(Reminder) run) {
+    final previous = _alarmTails[r.id];
+    Future<void> apply() async {
+      if (previous != null) await previous;
+      try {
+        await run(r);
+      } catch (_) {
+        // Platform failures must not prevent local edits.
+      }
+    }
+
+    final next = apply();
+    _alarmTails[r.id] = next;
+    return next.whenComplete(() {
+      if (_alarmTails[r.id] == next) _alarmTails.remove(r.id);
+    });
+  }
+
+  Future<void> _scheduleSafely(Reminder r) =>
+      _alarm(r, _notifications.schedule);
 
   Future<void> add(Reminder reminder) async {
     _box.put(reminder.id, reminder.toJsonString());
@@ -59,8 +90,9 @@ class RemindersNotifier extends StateNotifier<List<Reminder>> {
 
   /// Cancel + schedule every reminder (disabled ones are just cancelled).
   /// Called when a permission becomes allowed so late alarms become exact.
-  Future<void> rescheduleAll() =>
-      NotificationService.instance.rescheduleAll(state);
+  Future<void> rescheduleAll() async {
+    await Future.wait(state.map(_scheduleSafely));
+  }
 
   Future<void> toggle(String id) async {
     final r = state.firstWhere((r) => r.id == id);
@@ -69,10 +101,19 @@ class RemindersNotifier extends StateNotifier<List<Reminder>> {
 
   Future<void> remove(String id) async {
     final r = state.firstWhere((r) => r.id == id);
-    await NotificationService.instance.cancel(r);
+    _pending[id] = _backupRevision;
     _box.delete(id);
     state = state.where((r) => r.id != id).toList();
-    _backup();
+    await _alarm(r, _notifications.cancel);
+  }
+
+  Future<void> restore(Reminder r) async {
+    if (state.any((item) => item.id == r.id)) return;
+    final revision = _pending.remove(r.id);
+    _box.put(r.id, r.toJsonString());
+    state = [...state, r]..sort(_byTime);
+    if (revision != _backupRevision) _backup();
+    await _scheduleSafely(r);
   }
 }
 

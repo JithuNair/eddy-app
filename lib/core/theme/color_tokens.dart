@@ -10,6 +10,7 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
   final Color textPrimary;
   final Color textSecondary;
   final Color textMuted;
+  final Color destructive;
 
   Color get destructiveText => surface.computeLuminance() > 0.5
       ? const Color(0xFFB3261E)
@@ -55,6 +56,7 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     required this.textPrimary,
     required this.textSecondary,
     required this.textMuted,
+    required this.destructive,
     required this.regulate,
     required this.regulateSubtle,
     required this.focus,
@@ -93,6 +95,7 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     textPrimary: Color(0xFFEAF2FF),
     textSecondary: Color(0xFF9AA8C2),
     textMuted: Color(0xFF6F7D96),
+    destructive: Color(0xFFFF9C9C),
     regulate: Color(0xFF6FD3C0),
     regulateSubtle: Color(0xFF0D2830),
     focus: Color(0xFFA89BFF),
@@ -131,6 +134,7 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     textPrimary: Color(0xFF162033),
     textSecondary: Color(0xFF4A5A78),
     textMuted: Color(0xFF6B778C),
+    destructive: Color(0xFFB3261E),
     regulate: Color(0xFF3AAE9B),
     regulateSubtle: Color(0xFFE6F7F5),
     focus: Color(0xFF7D6DF2),
@@ -200,6 +204,7 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     Color? background, Color? surface, Color? surfaceElevated,
     Color? darkOverlay, Color? border, Color? textPrimary,
     Color? textSecondary, Color? textMuted, Color? regulate,
+    Color? destructive,
     Color? regulateSubtle, Color? focus, Color? focusSubtle,
     Color? momentum, Color? momentumSubtle,
     Color? journal, Color? journalSubtle,
@@ -230,6 +235,7 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
       textPrimary: textPrimary ?? this.textPrimary,
       textSecondary: textSecondary ?? this.textSecondary,
       textMuted: textMuted ?? this.textMuted,
+      destructive: destructive ?? this.destructive,
       regulate: regulate ?? this.regulate,
       regulateSubtle: regulateSubtle ?? this.regulateSubtle,
       focus: focus ?? this.focus,
@@ -272,6 +278,7 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
       textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       textMuted: Color.lerp(textMuted, other.textMuted, t)!,
+      destructive: Color.lerp(destructive, other.destructive, t)!,
       regulate: Color.lerp(regulate, other.regulate, t)!,
       regulateSubtle: Color.lerp(regulateSubtle, other.regulateSubtle, t)!,
       focus: Color.lerp(focus, other.focus, t)!,

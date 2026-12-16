@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import '../../../core/motion/reduce_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/color_tokens.dart';
 import '../../../core/widgets/eddy_scaffold.dart';
@@ -54,6 +54,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen>
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final reduceMotion = reduceMotionOf(context);
     final reminders = ref.watch(remindersProvider);
     final permission = ref.watch(reminderPermissionProvider).valueOrNull;
     // No banner while the first check is running (don't flash one).
@@ -74,7 +75,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen>
               title: 'Reminders',
               subtitle: 'Meds, water, whatever your brain won\'t hold onto.',
               accentColor: c.reminders,
-            ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.04, end: 0),
+            ).enter(reduceMotion, 0),
             if (banner != ReminderBanner.none && reminders.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
@@ -108,13 +109,8 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen>
                             .read(remindersProvider.notifier)
                             .toggle(reminders[i].id),
                         onTap: () => _showEditor(context, reminders[i]),
-                        onDelete: () => ref
-                            .read(remindersProvider.notifier)
-                            .remove(reminders[i].id),
-                      )
-                          .animate()
-                          .fadeIn(delay: (60 * i).ms, duration: 350.ms)
-                          .slideY(begin: 0.04, end: 0),
+                        onDelete: () => _delete(reminders[i]),
+                      ).enter(reduceMotion, 60 * i, durationMs: 350),
                     ),
             ),
           ],
@@ -128,6 +124,31 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen>
         child: const Icon(Icons.add_alarm_rounded),
       ),
     );
+  }
+
+  Future<void> _delete(Reminder deleted) async {
+    final notifier = ref.read(remindersProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
+    final c = context.colors;
+    notifier.remove(deleted.id);
+    messenger.clearSnackBars();
+    final bar = messenger.showSnackBar(SnackBar(
+      persist: false,
+      duration: const Duration(seconds: 5),
+      backgroundColor: c.surfaceElevated,
+      content: Text('Deleted "${deleted.title}"',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: c.textPrimary)),
+      action: SnackBarAction(
+        label: 'Undo',
+        textColor: c.remindersText,
+        onPressed: () => notifier.restore(deleted),
+      ),
+    ));
+    if (await bar.closed != SnackBarClosedReason.action && notifier.mounted) {
+      notifier.commitBackup(deleted.id);
+    }
   }
 
   Future<void> _showEditor(BuildContext context, Reminder? existing) async {
@@ -147,7 +168,8 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen>
     final navigator = Navigator.of(context, rootNavigator: true);
     final l10n = MaterialLocalizations.of(context);
     final route = ModalBottomSheetRoute<bool>(
-      builder: (_) => _ReminderEditor(existing: existing, ref: ref),
+      builder: (_) => _ReminderEditor(
+          existing: existing, ref: ref, onDelete: () => _delete(existing!)),
       capturedThemes:
           InheritedTheme.capture(from: context, to: navigator.context),
       isScrollControlled: true,
@@ -231,8 +253,8 @@ class ReminderPermissionBanner extends StatelessWidget {
                               color: c.textPrimary)),
                       const SizedBox(height: 4),
                       Text(body,
-                          style: TextStyle(
-                              fontSize: 13, color: c.textSecondary)),
+                          style:
+                              TextStyle(fontSize: 13, color: c.textSecondary)),
                     ],
                   ),
                 ),
@@ -284,7 +306,8 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.alarm_rounded, size: 44, color: c.reminders.withValues(alpha: 0.5)),
+          Icon(Icons.alarm_rounded,
+              size: 44, color: c.reminders.withValues(alpha: 0.5)),
           const SizedBox(height: 16),
           Text('No reminders yet',
               style: Theme.of(context).textTheme.titleMedium),
@@ -328,11 +351,10 @@ class _ReminderCard extends StatelessWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
         decoration: BoxDecoration(
-          color: Colors.redAccent.withValues(alpha: 0.15),
+          color: c.destructive.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(16),
         ),
-        child: const Icon(Icons.delete_outline_rounded,
-            color: Colors.redAccent),
+        child: Icon(Icons.delete_outline_rounded, color: c.destructive),
       ),
       child: GestureDetector(
         onTap: onTap,
@@ -351,7 +373,9 @@ class _ReminderCard extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                reminder.loud ? Icons.alarm_rounded : Icons.notifications_none_rounded,
+                reminder.loud
+                    ? Icons.alarm_rounded
+                    : Icons.notifications_none_rounded,
                 color: active ? c.remindersText : c.textMuted,
                 size: 22,
               ),
@@ -361,12 +385,10 @@ class _ReminderCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(reminder.title,
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium
-                            ?.copyWith(
-                              color: active ? c.textPrimary : c.textMuted,
-                            )),
+                        style:
+                            Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  color: active ? c.textPrimary : c.textMuted,
+                                )),
                     const SizedBox(height: 2),
                     Text('${reminder.timeLabel} · ${reminder.daysLabel}',
                         style: Theme.of(context)
@@ -394,8 +416,10 @@ class _ReminderCard extends StatelessWidget {
 class _ReminderEditor extends StatefulWidget {
   final Reminder? existing;
   final WidgetRef ref;
+  final VoidCallback onDelete;
 
-  const _ReminderEditor({required this.existing, required this.ref});
+  const _ReminderEditor(
+      {required this.existing, required this.ref, required this.onDelete});
 
   @override
   State<_ReminderEditor> createState() => _ReminderEditorState();
@@ -417,9 +441,8 @@ class _ReminderEditorState extends State<_ReminderEditor> {
     super.initState();
     final e = widget.existing;
     _titleCtrl = TextEditingController(text: e?.title ?? '');
-    _time = e != null
-        ? TimeOfDay(hour: e.hour, minute: e.minute)
-        : TimeOfDay.now();
+    _time =
+        e != null ? TimeOfDay(hour: e.hour, minute: e.minute) : TimeOfDay.now();
     _weekdays = Set<int>.of(e?.weekdays ?? const []);
     _loud = e?.loud ?? true;
   }
@@ -429,11 +452,6 @@ class _ReminderEditorState extends State<_ReminderEditor> {
     _titleCtrl.dispose();
     super.dispose();
   }
-
-  static Color _errorInk(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFFFF9C9C)
-          : const Color(0xFFB3261E);
 
   Future<void> _pickTime() async {
     final picked = await showTimePicker(context: context, initialTime: _time);
@@ -473,214 +491,257 @@ class _ReminderEditorState extends State<_ReminderEditor> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-          24, 24, 24, MediaQuery.of(context).viewInsets.bottom + 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(widget.existing != null ? 'Edit reminder' : 'New reminder',
-              style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: c.textPrimary)),
-          const SizedBox(height: 18),
-
-          TextField(
-            controller: _titleCtrl,
-            autofocus: widget.existing == null,
-            textCapitalization: TextCapitalization.sentences,
-            style: TextStyle(fontSize: 15, color: c.textPrimary),
-            onChanged: (_) {
-              if (_titleError != null) setState(() => _titleError = null);
-            },
-            decoration: InputDecoration(
-              hintText: 'e.g. Take meds',
-              errorText: _titleError,
-              errorMaxLines: 3,
-              // Theme error red (#FF6B6B) is under 4.5:1 on the light surface.
-              errorStyle: TextStyle(fontSize: 13, color: _errorInk(context)),
-              errorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: _errorInk(context)),
+    return SafeArea(
+        top: false,
+        child: Padding(
+            padding: EdgeInsets.only(
+                bottom: MediaQuery.viewInsetsOf(context).bottom),
+            child: SingleChildScrollView(
+              // Keep all seven 48dp weekday targets on one row at 360dp.
+              padding: EdgeInsets.symmetric(
+                vertical: 24,
+                horizontal: MediaQuery.sizeOf(context).width < 384 ? 12 : 24,
               ),
-              focusedErrorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: _errorInk(context), width: 1.5),
-              ),
-              hintStyle: TextStyle(color: c.textMuted),
-              filled: true,
-              fillColor: c.surfaceElevated,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: c.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: c.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: c.reminders),
-              ),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Time picker row
-          GestureDetector(
-            onTap: _pickTime,
-            child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(
-                color: c.surfaceElevated,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: c.border),
-              ),
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.schedule_rounded,
-                      color: c.remindersText, size: 20),
-                  Text(_time.format(context),
+                  Text(
+                      widget.existing != null
+                          ? 'Edit reminder'
+                          : 'New reminder',
                       style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
                           color: c.textPrimary)),
-                  Text('Change',
-                      style: TextStyle(fontSize: 13, color: c.remindersText)),
+                  const SizedBox(height: 18),
+
+                  TextField(
+                    controller: _titleCtrl,
+                    autofocus: widget.existing == null,
+                    textCapitalization: TextCapitalization.sentences,
+                    style: TextStyle(fontSize: 15, color: c.textPrimary),
+                    onChanged: (_) {
+                      if (_titleError != null) {
+                        setState(() => _titleError = null);
+                      }
+                    },
+                    decoration: InputDecoration(
+                      hintText: 'e.g. Take meds',
+                      errorText: _titleError,
+                      errorMaxLines: 3,
+                      // Theme error red (#FF6B6B) is under 4.5:1 on the light surface.
+                      errorStyle: TextStyle(fontSize: 13, color: c.destructive),
+                      errorBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: c.destructive),
+                      ),
+                      focusedErrorBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide:
+                            BorderSide(color: c.destructive, width: 1.5),
+                      ),
+                      hintStyle: TextStyle(color: c.textMuted),
+                      filled: true,
+                      fillColor: c.surfaceElevated,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: c.border),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: c.border),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: c.reminders),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Time picker row
+                  GestureDetector(
+                    onTap: _pickTime,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 14),
+                      decoration: BoxDecoration(
+                        color: c.surfaceElevated,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: c.border),
+                      ),
+                      child: Wrap(
+                        spacing: 12,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Icon(Icons.schedule_rounded,
+                              color: c.remindersText, size: 20),
+                          Text(_time.format(context),
+                              style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.textPrimary)),
+                          Text('Change',
+                              style: TextStyle(
+                                  fontSize: 13, color: c.remindersText)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Weekday selector — empty selection means every day
+                  Text('REPEAT',
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: c.textMuted,
+                          letterSpacing: 1)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    runSpacing: 6,
+                    children: List.generate(7, (i) {
+                      final day = i + 1;
+                      final selected = _weekdays.contains(day);
+                      return Semantics(
+                        button: true,
+                        toggled: selected,
+                        label: const [
+                          'Monday',
+                          'Tuesday',
+                          'Wednesday',
+                          'Thursday',
+                          'Friday',
+                          'Saturday',
+                          'Sunday'
+                        ][i],
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => setState(() {
+                            selected
+                                ? _weekdays.remove(day)
+                                : _weekdays.add(day);
+                          }),
+                          child: Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? c.remindersSubtle
+                                  : c.surfaceElevated,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                  color: selected ? c.reminders : c.border,
+                                  width: selected ? 1.2 : 0.8),
+                            ),
+                            child: Center(
+                              child: Text(_dayLabels[i],
+                                  semanticsLabel: '',
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: selected
+                                          ? FontWeight.w700
+                                          : FontWeight.w400,
+                                      color: selected
+                                          ? c.remindersText
+                                          : c.textSecondary)),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(_weekdays.isEmpty ? 'Rings every day' : '',
+                      style: TextStyle(fontSize: 11, color: c.textMuted)),
+                  const SizedBox(height: 12),
+
+                  // Loud alarm toggle — alarm volume vs gentle chime.
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: c.surfaceElevated,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: c.border),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                            _loud
+                                ? Icons.volume_up_rounded
+                                : Icons.volume_down_rounded,
+                            color: _loud ? c.remindersText : c.textMuted,
+                            size: 20),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Loud alarm',
+                                  style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
+                                      color: c.textPrimary)),
+                              Text(
+                                _loud
+                                    ? 'Rings at alarm volume. Vibrates if silenced.'
+                                    : 'Gentle chime. Still vibrates if silenced.',
+                                style:
+                                    TextStyle(fontSize: 11, color: c.textMuted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: _loud,
+                          onChanged: (v) => setState(() => _loud = v),
+                          activeColor: c.reminders,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: _save,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(48, 52),
+                        backgroundColor: c.reminders,
+                        foregroundColor: c.onReminders,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14)),
+                      ),
+                      child: Text(
+                          widget.existing != null
+                              ? 'Save changes'
+                              : 'Set reminder',
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+                  if (widget.existing != null) ...[
+                    const SizedBox(height: 10),
+                    TextButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        widget.onDelete();
+                      },
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(double.infinity, 48),
+                        foregroundColor: c.destructive,
+                      ),
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      label: const Text('Delete reminder',
+                          textAlign: TextAlign.center),
+                    ),
+                  ],
                 ],
               ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Weekday selector — empty selection means every day
-          Text('REPEAT',
-              style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: c.textMuted,
-                  letterSpacing: 1)),
-          const SizedBox(height: 8),
-          Wrap(
-            runSpacing: 6,
-            children: List.generate(7, (i) {
-              final day = i + 1;
-              final selected = _weekdays.contains(day);
-              return Semantics(
-                button: true,
-                toggled: selected,
-                label: const [
-                  'Monday',
-                  'Tuesday',
-                  'Wednesday',
-                  'Thursday',
-                  'Friday',
-                  'Saturday',
-                  'Sunday'
-                ][i],
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(() {
-                    selected ? _weekdays.remove(day) : _weekdays.add(day);
-                  }),
-                  child: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: selected ? c.remindersSubtle : c.surfaceElevated,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                          color: selected ? c.reminders : c.border,
-                          width: selected ? 1.2 : 0.8),
-                    ),
-                    child: Center(
-                      child: Text(_dayLabels[i],
-                          semanticsLabel: '',
-                          style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: selected
-                                  ? FontWeight.w700
-                                  : FontWeight.w400,
-                              color: selected
-                                  ? c.remindersText
-                                  : c.textSecondary)),
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ),
-          const SizedBox(height: 4),
-          Text(_weekdays.isEmpty ? 'Rings every day' : '',
-              style: TextStyle(fontSize: 11, color: c.textMuted)),
-          const SizedBox(height: 12),
-
-          // Loud alarm toggle — alarm volume vs gentle chime.
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            decoration: BoxDecoration(
-              color: c.surfaceElevated,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: c.border),
-            ),
-            child: Row(
-              children: [
-                Icon(_loud ? Icons.volume_up_rounded : Icons.volume_down_rounded,
-                    color: _loud ? c.remindersText : c.textMuted, size: 20),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Loud alarm',
-                          style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: c.textPrimary)),
-                      Text(
-                        _loud
-                            ? 'Rings at alarm volume. Vibrates if silenced.'
-                            : 'Gentle chime. Still vibrates if silenced.',
-                        style: TextStyle(fontSize: 11, color: c.textMuted),
-                      ),
-                    ],
-                  ),
-                ),
-                Switch(
-                  value: _loud,
-                  onChanged: (v) => setState(() => _loud = v),
-                  activeColor: c.reminders,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          SizedBox(
-            width: double.infinity,
-            height: 24 + MediaQuery.textScalerOf(context).scale(14) * 2,
-            child: FilledButton(
-              onPressed: _save,
-              style: FilledButton.styleFrom(
-                backgroundColor: c.reminders,
-                foregroundColor: c.onReminders,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14)),
-              ),
-              child: Text(
-                  widget.existing != null ? 'Save changes' : 'Set reminder',
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
-            ),
-          ),
-        ],
-      ),
-    );
+            )));
   }
 }

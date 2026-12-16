@@ -49,6 +49,12 @@ class FakeRemindersNotifier extends StateNotifier<List<Reminder>>
       state = state.where((r) => r.id != id).toList();
 
   @override
+  void commitBackup(String id) {}
+
+  @override
+  Future<void> restore(Reminder r) => add(r);
+
+  @override
   Future<void> rescheduleAll() async {}
 }
 
