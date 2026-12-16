@@ -92,7 +92,7 @@ const _labels = [
   'Rain',
   'Nature',
   'Café',
-  'Film Projector',
+  'Vinyl Crackle',
   'Music Stream',
 ];
 
@@ -177,6 +177,27 @@ void main() {
   });
 
   group('SoundPicker', () {
+    testWidgets('stream details follow saved selection without exposing URL',
+        (tester) async {
+      final prefs = MemorySoundPrefs();
+      await _pumpPicker(tester, prefs, scale: 2);
+      await tester.tap(find.text('Music Stream'));
+      await tester.pumpAndSettle();
+      expect(find.text('Lofi stream'), findsOneWidget);
+      expect(find.textContaining('Use default'), findsNothing);
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.byType(TextField), 'https://example.com/radio');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      await _pumpPicker(tester, prefs, brightness: Brightness.light);
+      expect(find.text('Custom stream'), findsOneWidget);
+      expect(find.textContaining('https://'), findsNothing);
+      await tester.tap(find.textContaining('Use default'));
+      await tester.pumpAndSettle();
+      expect(find.text('Lofi stream'), findsOneWidget);
+    });
     for (final scale in [1.0, 2.0]) {
       testWidgets('all 7 chips fully on screen, >= 48dp, no clip (x$scale)',
           (tester) async {
@@ -213,18 +234,18 @@ void main() {
       final prefs = MemorySoundPrefs();
       await _pumpPicker(tester, prefs);
       expect(_isSelected(tester, 'None'), isTrue);
-      await tester.tap(find.text('Film Projector'));
+      await tester.tap(find.text('Vinyl Crackle'));
       await tester.pump(const Duration(seconds: 2));
-      expect(_isSelected(tester, 'Film Projector'), isTrue);
+      expect(_isSelected(tester, 'Vinyl Crackle'), isTrue);
       expect(prefs.saved!.selectedId, 'vinyl');
 
       // Leave and come back with a fresh provider scope.
       await tester.pumpWidget(const SizedBox());
       await _pumpPicker(tester, prefs);
-      expect(_isSelected(tester, 'Film Projector'), isTrue);
+      expect(_isSelected(tester, 'Vinyl Crackle'), isTrue);
       expect(_isSelected(tester, 'None'), isFalse);
       // The restored chip is visible without scrolling.
-      final r = tester.getRect(find.text('Film Projector'));
+      final r = tester.getRect(find.text('Vinyl Crackle'));
       expect(r.right, lessThanOrEqualTo(411.43 - 24));
       await tester.pumpWidget(const SizedBox());
     });

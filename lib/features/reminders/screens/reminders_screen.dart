@@ -1,3 +1,4 @@
+import '../../../core/widgets/eddy_actions.dart';
 import 'package:flutter/material.dart';
 import '../../../core/motion/reduce_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -96,7 +97,8 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen>
               ),
             Expanded(
               child: reminders.isEmpty
-                  ? _EmptyState(colors: c)
+                  ? const EddyEmptyState(section: 'reminders', title: 'No reminders yet',
+                      hint: 'Tap + to set your first one.')
                   : ListView.separated(
                       physics: const BouncingScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(24, 24, 24, 100),
@@ -116,12 +118,10 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen>
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: EddyExtendedFab(
+        label: 'Add reminder',
         onPressed: () => _showEditor(context, null),
-        backgroundColor: c.reminders,
-        foregroundColor: c.onReminders,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        child: const Icon(Icons.add_alarm_rounded),
+        accent: c.reminders,
       ),
     );
   }
@@ -290,34 +290,6 @@ class ReminderPermissionBanner extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  final ColorTokens colors;
-  const _EmptyState({required this.colors});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = colors;
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.alarm_rounded,
-              size: 44, color: c.reminders.withValues(alpha: 0.5)),
-          const SizedBox(height: 16),
-          Text('No reminders yet',
-              style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 6),
-          Text('Tap + to set your first one.',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: c.textMuted)),
-        ],
       ),
     );
   }

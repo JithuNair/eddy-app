@@ -265,11 +265,12 @@ class _JournalContentState extends ConsumerState<_JournalContent> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.auto_stories_outlined,
-                            size: 48, color: c.journal.withValues(alpha: 0.4)),
+                        Image.asset('assets/illustrations/journal_empty_state.png',
+                            width: 220, height: 165, excludeFromSemantics: true),
                         const SizedBox(height: 16),
                         Text(
                           'Your timeline starts here.',
+                          textAlign: TextAlign.center,
                           style: TextStyle(
                               color: c.textPrimary,
                               fontSize: 16,
@@ -279,7 +280,7 @@ class _JournalContentState extends ConsumerState<_JournalContent> {
                         Text(
                           'Write today — or log a memory\nfrom any date in the past.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: c.textMuted, fontSize: 14),
+                          style: TextStyle(color: c.textSecondary, fontSize: 14),
                         ),
                       ],
                     ),

@@ -153,8 +153,9 @@ class _SoundControl extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(sound.selected.emoji,
-                  style: const TextStyle(fontSize: 16)),
+              if (sound.selected.iconAsset != null)
+                Image.asset(sound.selected.iconAsset!, width: 24, height: 24,
+                    color: c.textSecondary, excludeFromSemantics: true),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -164,7 +165,7 @@ class _SoundControl extends StatelessWidget {
                           ? sound.selected.label
                           : 'Paused',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: sound.isPlaying ? c.textSecondary : c.textMuted,
+                        color: c.textSecondary,
                       ),
                 ),
               ),

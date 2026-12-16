@@ -62,7 +62,7 @@ const List<SoundOption> kBundledSounds = [
   ),
   SoundOption(
     id: 'vinyl',
-    label: 'Film Projector',
+    label: 'Vinyl Crackle',
     emoji: '◉',
     source: SoundSource.asset,
     assetPath: 'assets/audio/vinyl_70s.ogg',

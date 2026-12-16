@@ -163,7 +163,7 @@ class _LabourCardState extends State<_LabourCard> {
                 color: warmSubtle,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(Icons.spa_rounded, color: c.labourText, size: 24),
+              child: Image.asset('assets/icons/regulate/labour_breathing.png', width:44,height:44,excludeFromSemantics:true),
             ),
             content: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

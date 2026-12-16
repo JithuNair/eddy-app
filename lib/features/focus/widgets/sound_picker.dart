@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/color_tokens.dart';
 import '../../../core/motion/reduce_motion.dart';
@@ -50,7 +50,7 @@ class _SoundPickerState extends ConsumerState<SoundPicker> {
       children: [
         Text('BACKGROUND',
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: c.textMuted,
+                  color: c.textSecondary,
                   letterSpacing: 2,
                 )),
         const SizedBox(height: 12),
@@ -70,7 +70,8 @@ class _SoundPickerState extends ConsumerState<SoundPicker> {
                 colors: c,
                 onTap: () => notifier.select(option),
               ),
-            _StreamChip(
+            _SoundChip(
+              option: streamSoundOption(sound.customStreamUrl),
               selected: isStream,
               accentColor: c.focus,
               colors: c,
@@ -84,6 +85,7 @@ class _SoundPickerState extends ConsumerState<SoundPicker> {
           const SizedBox(height: 12),
           _StreamUrlRow(
             controller: _urlController,
+            isDefault: sound.customStreamUrl == kDefaultStreamUrl,
             editing: _editingUrl,
             error: sound.error,
             accentColor: c.focus,
@@ -160,11 +162,9 @@ class _SoundChip extends StatelessWidget {
                   width: 22,
                   height: 22,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) =>
-                      Text(option.emoji, style: const TextStyle(fontSize: 13)),
-                )
-              else
-                Text(option.emoji, style: const TextStyle(fontSize: 13)),
+                  color: selected ? c.focusText : c.textSecondary,
+                  excludeFromSemantics: true,
+                ),
               const SizedBox(width: 6),
               Flexible(
                   child: Text(option.label,
@@ -181,68 +181,10 @@ class _SoundChip extends StatelessWidget {
   }
 }
 
-class _StreamChip extends StatelessWidget {
-  final bool selected;
-  final Color accentColor;
-  final ColorTokens colors;
-  final VoidCallback onTap;
-
-  const _StreamChip({
-    required this.selected,
-    required this.accentColor,
-    required this.colors,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = colors;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: motionDuration(context, const Duration(milliseconds: 180)),
-          // 48dp tap target; grows with the text scale.
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          decoration: BoxDecoration(
-            color: selected ? c.focusSubtle : c.surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: selected ? c.focusText : c.border,
-              width: selected ? 1.2 : 1,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Image.asset('assets/icons/focus_sounds/music_stream.png',
-                  width: 22,
-                  height: 22,
-                  fit: BoxFit.contain,
-                  color: selected ? c.focusText : null),
-              const SizedBox(width: 6),
-              Flexible(
-                  child: Text('Music Stream',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: selected ? c.focusText : c.textSecondary,
-                            fontWeight:
-                                selected ? FontWeight.w600 : FontWeight.normal,
-                          ))),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _StreamUrlRow extends StatelessWidget {
   final TextEditingController controller;
   final bool editing;
+  final bool isDefault;
   final String? error;
   final Color accentColor;
   final ColorTokens colors;
@@ -254,6 +196,7 @@ class _StreamUrlRow extends StatelessWidget {
   const _StreamUrlRow({
     required this.controller,
     required this.editing,
+    required this.isDefault,
     required this.error,
     required this.accentColor,
     required this.colors,
@@ -293,7 +236,7 @@ class _StreamUrlRow extends StatelessWidget {
                             ?.copyWith(color: c.textPrimary),
                         decoration: InputDecoration(
                           hintText: 'Paste stream URL...',
-                          hintStyle: TextStyle(color: c.textMuted),
+                          hintStyle: TextStyle(color: c.textSecondary),
                           border: InputBorder.none,
                           isDense: true,
                           contentPadding: EdgeInsets.zero,
@@ -302,14 +245,11 @@ class _StreamUrlRow extends StatelessWidget {
                         onSubmitted: (_) => onSave(),
                       )
                     : Text(
-                        controller.text.isEmpty
-                            ? defaultLabel
-                            : controller.text,
+                        isDefault ? defaultLabel : 'Custom stream',
                         style: Theme.of(context)
                             .textTheme
                             .bodySmall
                             ?.copyWith(color: c.textSecondary),
-                        overflow: TextOverflow.ellipsis,
                       ),
               ),
               const SizedBox(width: 8),
@@ -323,15 +263,15 @@ class _StreamUrlRow extends StatelessWidget {
               ),
             ],
           ),
-          if (!editing) ...[
+          if (!editing && !isDefault) ...[
             const SizedBox(height: 6),
             TextButton(
               onPressed: onUseDefault,
               child: Text('Use default: $defaultLabel',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: c.textMuted,
+                        color: c.textSecondary,
                         decoration: TextDecoration.underline,
-                        decorationColor: c.textMuted,
+                        decorationColor: c.textSecondary,
                       )),
             ),
           ],

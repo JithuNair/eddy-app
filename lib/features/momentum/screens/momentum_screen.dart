@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+﻿import '../../../core/widgets/eddy_actions.dart';
+import 'package:flutter/material.dart';
 import '../../../core/motion/reduce_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -266,7 +267,7 @@ class _WeekRow extends StatelessWidget {
           children: [
             Text(dayLabels[day.weekday - 1],
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: c.textMuted,
+                      color: c.textSecondary,
                       fontSize: 10,
                     )),
             const SizedBox(height: 2),
@@ -512,30 +513,8 @@ class _AddButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _showAddSheet(context),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-        decoration: BoxDecoration(
-          color: c.momentum,
-          borderRadius: BorderRadius.circular(32),
-          boxShadow: EddyGlow.accent(c.momentum, intensity: 0.2),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.add_rounded, color: c.onMomentum, size: 18),
-            const SizedBox(width: 8),
-            Text('Add habit',
-                style: TextStyle(
-                    color: c.onMomentum,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14)),
-          ],
-        ),
-      ),
-    );
+    return EddyExtendedFab(label: 'Add habit', accent: c.momentum,
+        onPressed: () => _showAddSheet(context));
   }
 
   void _showAddSheet(BuildContext context) {

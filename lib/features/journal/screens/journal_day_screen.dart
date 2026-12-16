@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/eddy_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/color_tokens.dart';
@@ -49,41 +50,18 @@ class JournalDayScreen extends ConsumerWidget {
         ],
       ),
       body: updatedEntries.isEmpty
-          ? _emptyState(c)
+          ? const EddyEmptyState(section: 'journal', title: 'Nothing here yet.',
+              hint: 'Tap + to add your first note.')
           : ListView.builder(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
               itemCount: updatedEntries.length,
               itemBuilder: (context, i) =>
                   _NoteCard(entry: updatedEntries[i]),
             ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: EddyExtendedFab(
+        label: 'New note',
         onPressed: () => context.push('/journal/entry/new_$dateKey'),
-        backgroundColor: c.journal,
-        foregroundColor: c.onJournal,
-        elevation: 4,
-        child: const Icon(Icons.add_rounded, size: 28),
-      ),
-    );
-  }
-
-  Widget _emptyState(ColorTokens c) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.notes_rounded, size: 52, color: c.journal.withValues(alpha: 0.3)),
-          const SizedBox(height: 16),
-          Text(
-            'Nothing here yet.',
-            style: TextStyle(
-                fontSize: 17, fontWeight: FontWeight.w600, color: c.textPrimary),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Tap + to add your first note.',
-            style: TextStyle(fontSize: 14, color: c.textMuted),
-          ),
-        ],
+        accent: c.journal,
       ),
     );
   }

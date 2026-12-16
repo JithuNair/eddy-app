@@ -25,7 +25,7 @@ class AppShell extends StatelessWidget {
     ),
     _Tab(
       label: 'Reminders',
-      icon: Icons.alarm_rounded,
+      assetPath: 'assets/icons/nav/reminders.png',
       path: '/reminders',
     ),
     _Tab(
@@ -45,11 +45,8 @@ class AppShell extends StatelessWidget {
   ];
 
   int _indexFor(String loc) {
-    if (loc.startsWith('/focus')) return 1;
-    if (loc.startsWith('/momentum')) return 2;
-    if (loc.startsWith('/reminders')) return 3;
-    if (loc.startsWith('/journal')) return 4;
-    return 0;
+    final index = _tabs.indexWhere((tab) => loc.startsWith(tab.path));
+    return index < 0 ? 0 : index;
   }
 
   /// Drill-in screens are full-screen: no nav bar.
@@ -89,8 +86,6 @@ class AppShell extends StatelessWidget {
 // ── Navigation bar ────────────────────────────────────────────────────────────
 //
 // Each tab uses a PNG icon from assets/icons/nav/.
-// Selected tab: full opacity + tinted background pill.
-// Unselected tab: 35% opacity so the icon colour doesn't compete.
 class _NavBar extends StatelessWidget {
   final List<_Tab> tabs;
   final int activeIndex;
@@ -142,7 +137,7 @@ class _NavBar extends StatelessWidget {
 
   Widget _item(_Tab tab, bool selected) {
     final c = colors;
-    final labelColor = selected ? activeColor : c.textMuted;
+    final labelColor = selected ? c.textFor(activeColor) : c.textSecondary;
 
     return InkWell(
       onTap: () => onTap(tab.path),
@@ -152,34 +147,19 @@ class _NavBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
                 color: selected
                     ? activeColor.withValues(alpha: 0.12)
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Opacity(
-                opacity: selected ? 1.0 : 0.35,
-                child: tab.assetPath != null
-                    ? Image.asset(
-                        tab.assetPath!,
-                        width: 24,
-                        height: 24,
-                        fit: BoxFit.contain,
-                      )
-                    : Icon(
-                        tab.icon,
-                        size: 24,
-                        color: selected ? activeColor : c.textSecondary,
-                      ),
-              ),
+              child: Image.asset(tab.assetPath, width: 24, height: 24,
+                  color: labelColor, excludeFromSemantics: true),
             ),
             const SizedBox(height: 2),
-            AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 200),
+            DefaultTextStyle(
               style: TextStyle(
                 color: labelColor,
                 fontSize: 10,
@@ -202,15 +182,12 @@ class _Tab {
   final String label;
 
   /// Path to the nav icon PNG under assets/icons/nav/.
-  /// Falls back to [icon] when null (no PNG asset yet).
-  final String? assetPath;
-  final IconData? icon;
+  final String assetPath;
   final String path;
 
   const _Tab({
     required this.label,
-    this.assetPath,
-    this.icon,
+    required this.assetPath,
     required this.path,
   });
 }
