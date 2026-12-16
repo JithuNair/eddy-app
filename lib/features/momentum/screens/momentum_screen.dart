@@ -153,9 +153,18 @@ class _HabitCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
               ],
-              GestureDetector(
+              // Own semantics node so TalkBack can reach the options sheet
+              // separately from the Today toggle (P0-4).
+              Semantics(
+                container: true,
+                button: true,
+                label: 'Options for ${habit.name}',
                 onTap: () => _showOptions(context),
-                child: Icon(Icons.more_horiz, color: c.textMuted, size: 20),
+                excludeSemantics: true,
+                child: GestureDetector(
+                  onTap: () => _showOptions(context),
+                  child: Icon(Icons.more_horiz, color: c.textMuted, size: 20),
+                ),
               ),
             ],
           ),
@@ -202,11 +211,20 @@ class _WeekRow extends StatelessWidget {
 
         if (isToday) {
           // Today is the only interactive day: a labelled 48dp toggle.
+          // container + onTap give it its own TalkBack node whose double-tap
+          // toggles today; excludeSemantics drops the InkResponse's own node,
+          // so the tap must be provided here (P0-4).
+          void toggle() =>
+              ref.read(momentumProvider.notifier).toggleToday(habit.id);
           return Semantics(
+            container: true,
             button: true,
             toggled: done,
-            label: 'Today, ${habit.name}',
-            hint: done ? 'Mark not done' : 'Mark done',
+            label: 'Today',
+            hint: done
+                ? 'Mark ${habit.name} not done'
+                : 'Mark ${habit.name} done',
+            onTap: toggle,
             excludeSemantics: true,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -222,9 +240,7 @@ class _WeekRow extends StatelessWidget {
                 Material(
                   type: MaterialType.transparency,
                   child: InkResponse(
-                    onTap: () => ref
-                        .read(momentumProvider.notifier)
-                        .toggleToday(habit.id),
+                    onTap: toggle,
                     radius: 26,
                     child: SizedBox(
                       width: 48,
