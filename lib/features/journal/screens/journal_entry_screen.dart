@@ -310,14 +310,18 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
   }
 
   void _showPhotoSourceSheet() {
-    final c = context.colors;
     showModalBottomSheet(
       context: context,
       // Cover the nav bar too; surface comes from the live bottomSheetTheme.
       useRootNavigator: true,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => SafeArea(
+      // Colours resolved from the sheet's own context on every build, so a
+      // light/dark switch while it is open repaints the text too (the
+      // surface already follows the live bottomSheetTheme).
+      builder: (ctx) {
+        final c = ctx.colors;
+        return SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Column(
@@ -343,7 +347,8 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
             ],
           ),
         ),
-      ),
+      );
+      },
     );
   }
 
@@ -498,10 +503,12 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
   }
 
   void _showDiscardDialog() {
-    final c = context.colors;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      // Colours from the dialog's own context: follows a live theme switch.
+      builder: (ctx) {
+        final c = ctx.colors;
+        return AlertDialog(
         backgroundColor: c.surface,
         title: Text('Discard changes?',
             style: TextStyle(color: c.textPrimary)),
@@ -528,7 +535,8 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
                     fontWeight: FontWeight.w600)),
           ),
         ],
-      ),
+      );
+      },
     );
   }
 
