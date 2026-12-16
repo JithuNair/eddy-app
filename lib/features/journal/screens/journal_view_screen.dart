@@ -105,7 +105,7 @@ class _JournalViewScreenState extends ConsumerState<JournalViewScreen> {
                 fontWeight: FontWeight.w500)),
         actions: [
           IconButton(
-            icon: Icon(Icons.edit_outlined, color: c.journal),
+            icon: Icon(Icons.edit_outlined, color: c.journalText),
             onPressed: () =>
                 context.push('/journal/entry/${entry.id}'),
           ),
@@ -191,7 +191,7 @@ class _JournalViewScreenState extends ConsumerState<JournalViewScreen> {
                               isPlaying
                                   ? Icons.pause_rounded
                                   : Icons.play_arrow_rounded,
-                              color: c.journal,
+                              color: c.journalText,
                               size: 22,
                             ),
                           ),
@@ -236,7 +236,7 @@ class _JournalViewScreenState extends ConsumerState<JournalViewScreen> {
                   child: Row(
                     children: [
                       Icon(Icons.music_note_rounded,
-                          color: c.journal, size: 22),
+                          color: c.journalText, size: 22),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -249,14 +249,14 @@ class _JournalViewScreenState extends ConsumerState<JournalViewScreen> {
                                     fontSize: 14)),
                             Text(entry.musicUrl!,
                                 style: TextStyle(
-                                    color: c.journal, fontSize: 11),
+                                    color: c.journalText, fontSize: 11),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis),
                           ],
                         ),
                       ),
                       Icon(Icons.open_in_new_rounded,
-                          color: c.journal, size: 18),
+                          color: c.journalText, size: 18),
                     ],
                   ),
                 ),

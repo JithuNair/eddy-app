@@ -258,14 +258,14 @@ class _HabitChips extends StatelessWidget {
           final bgColor = sel
               ? (isArchived
                   ? c.surfaceElevated
-                  : accentColor)
+                  : c.momentumSubtle)
               : c.surface;
           final borderColor = sel
-              ? (isArchived ? c.border : accentColor)
+              ? (isArchived ? c.border : c.textFor(accentColor))
               : c.border;
           final textColor = isArchived
               ? c.textMuted
-              : (sel ? Colors.white : c.textSecondary);
+              : (sel ? c.textFor(accentColor) : c.textSecondary);
 
           return Padding(
             padding: const EdgeInsets.only(right: 8),
@@ -277,7 +277,9 @@ class _HabitChips extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: bgColor,
                   borderRadius: EddyRadius.chip,
-                  border: Border.all(color: borderColor, width: 0.5),
+                  border: Border.all(
+                      color: borderColor,
+                      width: sel && !isArchived ? 1.2 : 0.5),
                 ),
                 alignment: Alignment.center,
                 child: Row(
@@ -492,7 +494,7 @@ class _DayCell extends StatelessWidget {
 
     if (isDone) {
       bg = accentColor;
-      text = Colors.white;
+      text = c.onFor(accentColor);
       border = null;
     } else if (isToday) {
       // Today: strongest numeral plus an accent ring.
@@ -697,7 +699,7 @@ class _Stat extends StatelessWidget {
         Text(
           value,
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: accentColor,
+                color: c.textFor(accentColor),
                 fontWeight: FontWeight.w600,
               ),
         ),
@@ -765,12 +767,12 @@ class _PermanentDeleteSection extends ConsumerWidget {
                 children: [
                   Icon(Icons.undo_rounded,
                       size: 16,
-                      color: c.momentum.withValues(alpha: 0.85)),
+                      color: c.momentumText),
                   const SizedBox(width: 8),
                   Text(
                     'Restore to active habits',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: c.momentum.withValues(alpha: 0.85),
+                          color: c.momentumText,
                           fontWeight: FontWeight.w600,
                         ),
                   ),

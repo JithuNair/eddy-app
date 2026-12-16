@@ -5,15 +5,64 @@ import '../../../core/theme/color_tokens.dart';
 import '../../../core/widgets/eddy_scaffold.dart';
 import '../../../core/widgets/eddy_header.dart';
 import '../models/reminder.dart';
+import '../providers/reminder_permission_provider.dart';
 import '../providers/reminders_provider.dart';
 
-class RemindersScreen extends ConsumerWidget {
+class RemindersScreen extends ConsumerStatefulWidget {
   const RemindersScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RemindersScreen> createState() => _RemindersScreenState();
+}
+
+class _RemindersScreenState extends ConsumerState<RemindersScreen>
+    with WidgetsBindingObserver {
+  /// Banner states already reported this tab visit (analytics: once each).
+  final Set<ReminderBanner> _reported = {};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // The screen is rebuilt each time the tab is opened (ShellRoute), so
+    // this re-checks on every visit, not only the first.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(reminderPermissionProvider.notifier).refresh();
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Coming back from Settings while this tab is visible.
+    if (state == AppLifecycleState.resumed) {
+      ref.read(reminderPermissionProvider.notifier).refresh();
+    }
+  }
+
+  void _reportShown(ReminderBanner banner) {
+    if (banner == ReminderBanner.none || !_reported.add(banner)) return;
+    ref.read(reminderAnalyticsProvider)(
+        'reminders_permission_banner_shown', {'state': banner.analyticsState});
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final c = context.colors;
     final reminders = ref.watch(remindersProvider);
+    final permission = ref.watch(reminderPermissionProvider).valueOrNull;
+    // No banner while the first check is running (don't flash one).
+    final banner = permission?.bannerFor(
+          hasEnabledReminder: reminders.any((r) => r.enabled),
+          now: ref.read(reminderClockProvider)(),
+        ) ??
+        ReminderBanner.none;
+    _reportShown(banner);
 
     return EddyScaffold(
       accentColor: c.reminders,
@@ -26,6 +75,24 @@ class RemindersScreen extends ConsumerWidget {
               subtitle: 'Meds, water, whatever your brain won\'t hold onto.',
               accentColor: c.reminders,
             ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.04, end: 0),
+            if (banner != ReminderBanner.none && reminders.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                child: ReminderPermissionBanner(
+                  banner: banner,
+                  onPrimary: () {
+                    final n = ref.read(reminderPermissionProvider.notifier);
+                    banner == ReminderBanner.notificationsOff
+                        ? n.turnOnNotifications()
+                        : n.allowExact();
+                  },
+                  onDismiss: banner == ReminderBanner.exactOff
+                      ? () => ref
+                          .read(reminderPermissionProvider.notifier)
+                          .dismissExact()
+                      : null,
+                ),
+              ),
             Expanded(
               child: reminders.isEmpty
                   ? _EmptyState(colors: c)
@@ -40,8 +107,7 @@ class RemindersScreen extends ConsumerWidget {
                         onToggle: () => ref
                             .read(remindersProvider.notifier)
                             .toggle(reminders[i].id),
-                        onTap: () =>
-                            _showEditor(context, ref, reminders[i]),
+                        onTap: () => _showEditor(context, reminders[i]),
                         onDelete: () => ref
                             .read(remindersProvider.notifier)
                             .remove(reminders[i].id),
@@ -55,23 +121,133 @@ class RemindersScreen extends ConsumerWidget {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => _showEditor(context, ref, null),
+        onPressed: () => _showEditor(context, null),
         backgroundColor: c.reminders,
-        foregroundColor: Colors.black87,
+        foregroundColor: c.onReminders,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         child: const Icon(Icons.add_alarm_rounded),
       ),
     );
   }
 
-  void _showEditor(BuildContext context, WidgetRef ref, Reminder? existing) {
-    showModalBottomSheet(
+  Future<void> _showEditor(BuildContext context, Reminder? existing) async {
+    final savedEnabled = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: context.colors.surface,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (_) => _ReminderEditor(existing: existing, ref: ref),
+    );
+    if (savedEnabled == null || !mounted) return;
+    // Right after the sheet closes: maybe ask for notifications, re-check.
+    await ref
+        .read(reminderPermissionProvider.notifier)
+        .onReminderSaved(enabled: savedEnabled);
+  }
+}
+
+/// Permission banner under the Reminders header (P0-9 §2).
+class ReminderPermissionBanner extends StatelessWidget {
+  final ReminderBanner banner;
+  final VoidCallback onPrimary;
+  final VoidCallback? onDismiss;
+
+  const ReminderPermissionBanner({
+    super.key,
+    required this.banner,
+    required this.onPrimary,
+    this.onDismiss,
+  });
+
+  static const notificationsOffTitle = 'Notifications are off for Eddy';
+  static const notificationsOffBody =
+      'Your reminders won\'t appear until you turn them on.';
+  static const exactOffTitle = 'Reminders might arrive late';
+  static const exactOffBody =
+      'Allow "Alarms & reminders" so Eddy can ring on time.';
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final notifOff = banner == ReminderBanner.notificationsOff;
+    final title = notifOff ? notificationsOffTitle : exactOffTitle;
+    final body = notifOff ? notificationsOffBody : exactOffBody;
+
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        decoration: BoxDecoration(
+          color: c.remindersSubtle,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: c.remindersText, width: 1),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  notifOff
+                      ? Icons.notifications_off_outlined
+                      : Icons.schedule_rounded,
+                  color: c.remindersText,
+                  size: 22,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title,
+                          style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: c.textPrimary)),
+                      const SizedBox(height: 4),
+                      Text(body,
+                          style: TextStyle(
+                              fontSize: 13, color: c.textSecondary)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                if (onDismiss != null)
+                  TextButton(
+                    onPressed: onDismiss,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                      foregroundColor: c.textSecondary,
+                    ),
+                    child: const Text('Not now'),
+                  ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: onPrimary,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    backgroundColor: c.reminders,
+                    foregroundColor: c.onReminders,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: Text(notifOff ? 'Turn on' : 'Allow',
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -155,7 +331,7 @@ class _ReminderCard extends StatelessWidget {
             children: [
               Icon(
                 reminder.loud ? Icons.alarm_rounded : Icons.notifications_none_rounded,
-                color: active ? c.reminders : c.textMuted,
+                color: active ? c.remindersText : c.textMuted,
                 size: 22,
               ),
               const SizedBox(width: 14),
@@ -240,6 +416,7 @@ class _ReminderEditorState extends State<_ReminderEditor> {
     if (title.isEmpty) return;
 
     final notifier = widget.ref.read(remindersProvider.notifier);
+    final enabled = widget.existing?.enabled ?? true;
     if (widget.existing != null) {
       notifier.update(widget.existing!.copyWith(
         title: title,
@@ -258,7 +435,7 @@ class _ReminderEditorState extends State<_ReminderEditor> {
         loud: _loud,
       ));
     }
-    Navigator.pop(context);
+    Navigator.pop(context, enabled);
   }
 
   @override
@@ -319,7 +496,7 @@ class _ReminderEditorState extends State<_ReminderEditor> {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.schedule_rounded, color: c.reminders, size: 20),
+                  Icon(Icons.schedule_rounded, color: c.remindersText, size: 20),
                   const SizedBox(width: 12),
                   Text(_time.format(context),
                       style: TextStyle(
@@ -328,7 +505,7 @@ class _ReminderEditorState extends State<_ReminderEditor> {
                           color: c.textPrimary)),
                   const Spacer(),
                   Text('Change',
-                      style: TextStyle(fontSize: 13, color: c.reminders)),
+                      style: TextStyle(fontSize: 13, color: c.remindersText)),
                 ],
               ),
             ),
@@ -371,7 +548,7 @@ class _ReminderEditorState extends State<_ReminderEditor> {
                                   ? FontWeight.w700
                                   : FontWeight.w400,
                               color: selected
-                                  ? c.reminders
+                                  ? c.remindersText
                                   : c.textMuted)),
                     ),
                   ),
@@ -395,7 +572,7 @@ class _ReminderEditorState extends State<_ReminderEditor> {
             child: Row(
               children: [
                 Icon(_loud ? Icons.volume_up_rounded : Icons.volume_down_rounded,
-                    color: _loud ? c.reminders : c.textMuted, size: 20),
+                    color: _loud ? c.remindersText : c.textMuted, size: 20),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -432,7 +609,7 @@ class _ReminderEditorState extends State<_ReminderEditor> {
               onPressed: _save,
               style: FilledButton.styleFrom(
                 backgroundColor: c.reminders,
-                foregroundColor: Colors.black87,
+                foregroundColor: c.onReminders,
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14)),
               ),

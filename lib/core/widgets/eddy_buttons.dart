@@ -30,7 +30,7 @@ class EddyPrimaryButton extends StatelessWidget {
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: bg,
-          foregroundColor: Colors.white,
+          foregroundColor: c.onFor(bg),
           elevation: 0,
           shadowColor: Colors.transparent,
           shape: const RoundedRectangleBorder(borderRadius: EddyRadius.button),
@@ -74,12 +74,13 @@ class EddyPillButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final accent = color ?? c.regulate;
+    final fg = c.textFor(accent);
 
     if (outlined) {
       return OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
-          foregroundColor: accent,
+          foregroundColor: fg,
           side: BorderSide(color: accent.withValues(alpha: 0.5)),
           shape:
               const RoundedRectangleBorder(borderRadius: EddyRadius.pillButton),
@@ -92,11 +93,11 @@ class EddyPillButton extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(label,
                     style: TextStyle(
-                        fontWeight: FontWeight.w600, color: accent)),
+                        fontWeight: FontWeight.w600, color: fg)),
               ])
             : Text(label,
                 style:
-                    TextStyle(fontWeight: FontWeight.w600, color: accent)),
+                    TextStyle(fontWeight: FontWeight.w600, color: fg)),
       );
     }
 
@@ -104,7 +105,7 @@ class EddyPillButton extends StatelessWidget {
       onPressed: onPressed,
       style: ElevatedButton.styleFrom(
         backgroundColor: accent.withValues(alpha: 0.15),
-        foregroundColor: accent,
+        foregroundColor: fg,
         elevation: 0,
         shadowColor: Colors.transparent,
         shape: const RoundedRectangleBorder(borderRadius: EddyRadius.pillButton),
@@ -116,10 +117,10 @@ class EddyPillButton extends StatelessWidget {
               const SizedBox(width: 6),
               Text(label,
                   style: TextStyle(
-                      fontWeight: FontWeight.w600, color: accent)),
+                      fontWeight: FontWeight.w600, color: fg)),
             ])
           : Text(label,
-              style: TextStyle(fontWeight: FontWeight.w600, color: accent)),
+              style: TextStyle(fontWeight: FontWeight.w600, color: fg)),
     );
   }
 }

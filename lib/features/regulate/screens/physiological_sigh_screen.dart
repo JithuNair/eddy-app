@@ -139,7 +139,7 @@ class _PhysiologicalSighScreenState extends State<PhysiologicalSighScreen>
                         style: Theme.of(context)
                             .textTheme
                             .labelSmall
-                            ?.copyWith(color: c.regulate)),
+                            ?.copyWith(color: c.regulateText)),
                   if (_phase != _SighPhase.ready)
                     TextButton(
                       onPressed: _reset,
@@ -182,13 +182,13 @@ class _PhysiologicalSighScreenState extends State<PhysiologicalSighScreen>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.air_rounded,
-                              size: 26, color: c.orbLabel),
+                              size: 26, color: c.onRegulate),
                           const SizedBox(height: 4),
                           Text('TAP',
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
-                                color: c.orbLabel,
+                                color: c.onRegulate,
                                 letterSpacing: 2,
                               )),
                         ],
@@ -206,7 +206,7 @@ class _PhysiologicalSighScreenState extends State<PhysiologicalSighScreen>
                             boxShadow: EddyGlow.accent(c.regulate),
                           ),
                           child: Icon(Icons.check_rounded,
-                                  size: 48, color: c.regulate)
+                                  size: 48, color: c.regulateText)
                               .animate()
                               .scale(begin: const Offset(0.5, 0.5))
                               .fadeIn(),

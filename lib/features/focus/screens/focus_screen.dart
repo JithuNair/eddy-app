@@ -82,7 +82,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: c.focus,
-                          foregroundColor: Colors.white,
+                          foregroundColor: c.onFocus,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16)),
@@ -92,7 +92,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                                 .textTheme
                                 .bodyLarge
                                 ?.copyWith(
-                                  color: Colors.white,
+                                  color: c.onFocus,
                                   fontWeight: FontWeight.w600,
                                 )),
                       ),
@@ -143,7 +143,7 @@ class _DurationChip extends StatelessWidget {
         child: Center(
           child: Text('$minutes',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: selected ? c.focus : c.textSecondary,
+                    color: selected ? c.focusText : c.textSecondary,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.normal,
                   )),
         ),

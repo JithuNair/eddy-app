@@ -81,7 +81,7 @@ class _GroundingScreenState extends State<GroundingScreen> {
                   if (!_isIntro && !_isDone)
                     Text('${_stepIndex + 1} / ${_steps.length}',
                         style: Theme.of(context).textTheme.labelSmall
-                            ?.copyWith(color: c.regulate)),
+                            ?.copyWith(color: c.regulateText)),
                 ],
               ),
             ),
@@ -143,7 +143,7 @@ class _GroundingScreenState extends State<GroundingScreen> {
               color: c.regulateSubtle,
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.anchor_rounded, size: 36, color: c.regulate),
+            child: Icon(Icons.anchor_rounded, size: 36, color: c.regulateText),
           ),
           const SizedBox(height: 28),
           Text(
@@ -174,18 +174,18 @@ class _GroundingScreenState extends State<GroundingScreen> {
               style: TextStyle(
                 fontSize: 96,
                 fontWeight: FontWeight.w100,
-                color: c.regulate.withValues(alpha: 0.5),
+                color: c.regulateText,
                 height: 1,
               )),
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(step.icon, size: 16, color: c.regulate),
+              Icon(step.icon, size: 16, color: c.regulateText),
               const SizedBox(width: 8),
               Text('things ${step.verb}',
                   style: TextStyle(
-                      color: c.regulate,
+                      color: c.regulateText,
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                       letterSpacing: 0.3)),
@@ -214,7 +214,7 @@ class _GroundingScreenState extends State<GroundingScreen> {
               color: c.regulateSubtle,
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.check_rounded, size: 36, color: c.regulate)
+            child: Icon(Icons.check_rounded, size: 36, color: c.regulateText)
                 .animate().scale(begin: const Offset(0.5, 0.5)).fadeIn(),
           ),
           const SizedBox(height: 28),

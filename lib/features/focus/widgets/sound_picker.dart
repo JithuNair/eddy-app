@@ -129,10 +129,11 @@ class _SoundChip extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: selected ? accentColor : c.surface,
+          color: selected ? c.focusSubtle : c.surface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: selected ? accentColor : c.border,
+            color: selected ? c.focusText : c.border,
+            width: selected ? 1.2 : 1,
           ),
         ),
         child: Row(
@@ -152,7 +153,7 @@ class _SoundChip extends StatelessWidget {
             const SizedBox(width: 6),
             Text(option.label,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: selected ? Colors.white : c.textSecondary,
+                      color: selected ? c.focusText : c.textSecondary,
                       fontWeight:
                           selected ? FontWeight.w600 : FontWeight.normal,
                     )),
@@ -185,10 +186,11 @@ class _StreamChip extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: selected ? accentColor : c.surface,
+          color: selected ? c.focusSubtle : c.surface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: selected ? accentColor : c.border,
+            color: selected ? c.focusText : c.border,
+            width: selected ? 1.2 : 1,
           ),
         ),
         child: Row(
@@ -196,11 +198,11 @@ class _StreamChip extends StatelessWidget {
           children: [
             Image.asset('assets/icons/focus_sounds/music_stream.png',
                 width: 22, height: 22, fit: BoxFit.contain,
-                color: selected ? Colors.white : null),
+                color: selected ? c.focusText : null),
             const SizedBox(width: 6),
             Text('Music Stream',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: selected ? Colors.white : c.textSecondary,
+                      color: selected ? c.focusText : c.textSecondary,
                       fontWeight:
                           selected ? FontWeight.w600 : FontWeight.normal,
                     )),
@@ -286,7 +288,7 @@ class _StreamUrlRow extends StatelessWidget {
                 onTap: editing ? onSave : onEdit,
                 child: Text(editing ? 'Save' : 'Edit',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: accentColor,
+                          color: c.textFor(accentColor),
                           fontWeight: FontWeight.w600,
                         )),
               ),

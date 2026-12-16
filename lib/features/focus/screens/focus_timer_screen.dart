@@ -81,7 +81,7 @@ class FocusTimerScreen extends ConsumerWidget {
               EddyProgressRing(
                 progress: timer.progress,
                 color: c.focus,
-                trackColor: c.ringTrack,
+                trackColor: c.focusTrack,
                 size: 260,
                 strokeWidth: 5.0,
                 child: Column(
@@ -185,7 +185,7 @@ class _SoundControl extends StatelessWidget {
                         : sound.isPlaying
                             ? Icons.pause_rounded
                             : Icons.play_arrow_rounded,
-                    color: c.focus,
+                    color: c.focusText,
                     size: 20,
                   ),
                 ),
@@ -259,7 +259,7 @@ class _DoneView extends StatelessWidget {
                   shape: BoxShape.circle,
                   boxShadow: EddyGlow.accent(c.focus, intensity: 0.1),
                 ),
-                child: Icon(Icons.check_rounded, color: c.focus, size: 44),
+                child: Icon(Icons.check_rounded, color: c.focusText, size: 44),
               ),
               const SizedBox(height: 32),
               Text('Session complete.',
@@ -312,14 +312,15 @@ class _DoneView extends StatelessWidget {
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: c.focus,
+                        foregroundColor: c.onFocus,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14)),
                       ),
-                      child: const Text('Go again',
+                      child: Text('Go again',
                           style: TextStyle(
-                              color: Colors.white,
+                              color: c.onFocus,
                               fontWeight: FontWeight.w600)),
                     ),
                   ),

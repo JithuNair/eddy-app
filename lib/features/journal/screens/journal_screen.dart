@@ -42,7 +42,7 @@ class _LockGate extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.lock_outline_rounded, size: 56, color: c.journal),
+              Icon(Icons.lock_outline_rounded, size: 56, color: c.journalText),
               const SizedBox(height: 20),
               Text('Journal is locked',
                   style: TextStyle(
@@ -59,7 +59,7 @@ class _LockGate extends StatelessWidget {
                 label: const Text('Unlock'),
                 style: FilledButton.styleFrom(
                   backgroundColor: c.journal,
-                  foregroundColor: Colors.white,
+                  foregroundColor: c.onJournal,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
                   shape: RoundedRectangleBorder(
@@ -108,7 +108,7 @@ class _JournalContentState extends ConsumerState<_JournalContent> {
           data: Theme.of(context).copyWith(
             colorScheme: ColorScheme.dark(
               primary: c.journal,
-              onPrimary: Colors.white,
+              onPrimary: c.onJournal,
               surface: c.surface,
               onSurface: c.textPrimary,
             ),
@@ -191,7 +191,7 @@ class _JournalContentState extends ConsumerState<_JournalContent> {
                     const SizedBox(width: 10),
                     Text('eddy',
                         style: TextStyle(
-                            color: c.journal,
+                            color: c.journalText,
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 0.3)),
@@ -251,7 +251,7 @@ class _JournalContentState extends ConsumerState<_JournalContent> {
                               ? 'Looking for your backup…'
                               : 'Restoring your journal…',
                           style:
-                              TextStyle(color: c.journal, fontSize: 13),
+                              TextStyle(color: c.journalText, fontSize: 13),
                         ),
                       ],
                     ),
@@ -286,19 +286,19 @@ class _JournalContentState extends ConsumerState<_JournalContent> {
                       child: Row(
                         children: [
                           Icon(Icons.cloud_download_outlined,
-                              size: 16, color: c.journal),
+                              size: 16, color: c.journalText),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               'Restore from Drive backup',
                               style: TextStyle(
-                                  color: c.journal,
+                                  color: c.journalText,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w500),
                             ),
                           ),
                           Icon(Icons.chevron_right_rounded,
-                              size: 16, color: c.journal),
+                              size: 16, color: c.journalText),
                         ],
                       ),
                     ),
@@ -435,7 +435,7 @@ class _JournalContentState extends ConsumerState<_JournalContent> {
                             style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: c.journal,
+                                color: c.journalText,
                                 letterSpacing: 0.6)),
                       ],
                     ),
@@ -577,7 +577,7 @@ class _PastDateButton extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.calendar_month_outlined, color: c.journal, size: 22),
+            Icon(Icons.calendar_month_outlined, color: c.journalText, size: 22),
             const SizedBox(height: 4),
             Text('Past date',
                 style: TextStyle(
@@ -618,7 +618,7 @@ class _TodayCta extends StatelessWidget {
           children: [
             Icon(
               hasEntry ? Icons.edit_note_rounded : Icons.add_circle_outline_rounded,
-              color: c.journal,
+              color: c.journalText,
               size: 26,
             ),
             const SizedBox(width: 14),
@@ -644,7 +644,7 @@ class _TodayCta extends StatelessWidget {
               ),
             ),
             Icon(Icons.chevron_right_rounded,
-                color: c.journal.withValues(alpha: 0.7)),
+                color: c.journalText),
           ],
         ),
       ),
@@ -707,7 +707,7 @@ class _DayCard extends StatelessWidget {
                 Text(_formatDate(date),
                     style: TextStyle(
                         fontSize: 12,
-                        color: c.journal,
+                        color: c.journalText,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.4)),
                 const Spacer(),
@@ -722,7 +722,7 @@ class _DayCard extends StatelessWidget {
                     child: Text('$count notes',
                         style: TextStyle(
                             fontSize: 11,
-                            color: c.journal,
+                            color: c.journalText,
                             fontWeight: FontWeight.w600)),
                   ),
               ],
@@ -806,12 +806,12 @@ class _AttachChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: color),
+          Icon(icon, size: 12, color: c.textFor(color)),
           const SizedBox(width: 4),
           Text(label,
               style: TextStyle(
                   fontSize: 11,
-                  color: color,
+                  color: c.textFor(color),
                   fontWeight: FontWeight.w500)),
         ],
       ),

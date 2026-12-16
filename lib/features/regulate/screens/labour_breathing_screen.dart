@@ -1,40 +1,24 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/color_tokens.dart';
 import '../../../core/widgets/breathing_orb.dart';
+import '../models/contraction.dart';
+import '../services/contraction_store.dart';
 
-// ── Warm palette ───────────────────────────────────────────────────────────────
-// Labour breathing intentionally departs from the cool teal of the ADHD
-// tools: warmer, softer colours for a different context and user.
+/// Key on the contraction timer's START/STOP button (layout tests).
+const labourTimerButtonKey = ValueKey('labour_timer_button');
 
-class _WarmColors {
-  final Color primary;
-  final Color subtle;
-  final Color accent;
+/// Empty-state copy for the contraction history (P0-7 §2). It deliberately
+/// avoids naming the button label and gives no interpretation of timings.
+const labourTimerEmptyHint =
+    'Tap the button when a contraction starts and again when it ends. '
+    'Your three most recent will show here.';
 
-  const _WarmColors({
-    required this.primary,
-    required this.subtle,
-    required this.accent,
-  });
-
-  static const dark = _WarmColors(
-    primary: Color(0xFFD4A8CF),
-    subtle: Color(0xFF261B2E),
-    accent: Color(0xFFE8B4C8),
-  );
-
-  static const light = _WarmColors(
-    primary: Color(0xFFA678A0),
-    subtle: Color(0xFFF6EDF5),
-    accent: Color(0xFFC98BA8),
-  );
-
-  static _WarmColors of(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark ? dark : light;
-}
+// Labour colours come from ColorTokens (labour, labourSubtle, labourAccent,
+// labourText, onLabour): warmer, softer than the teal ADHD tools.
 
 // ── Technique definitions ─────────────────────────────────────────────────────
 
@@ -231,7 +215,8 @@ class _LabourBreathingScreenState extends State<LabourBreathingScreen>
   }
 
   String get _phaseLabel => switch (_phase) {
-        _Phase.ready => _tech.singleCycle ? 'Tap for one breath' : 'Tap to begin',
+        _Phase.ready =>
+          _tech.singleCycle ? 'Tap for one breath' : 'Tap to begin',
         _Phase.inhale => 'Inhale',
         _Phase.hold => 'Hold',
         _Phase.exhale => 'Exhale',
@@ -245,10 +230,37 @@ class _LabourBreathingScreenState extends State<LabourBreathingScreen>
         _Phase.ready => null,
       };
 
+  /// Every label the phase row can show in any technique; the row
+  /// reserves the height of the tallest so it never changes size.
+  List<String> get _allPhaseLabels => const [
+        'Tap for one breath',
+        'Tap to begin',
+        'Inhale',
+        'Hold',
+        'Exhale',
+      ];
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final w = _WarmColors.of(context);
+    final showCount = _phase != _Phase.ready && _tech.showCounts;
+    final labelStyle = Theme.of(context)
+        .textTheme
+        .titleMedium
+        ?.copyWith(fontSize: 20, fontWeight: FontWeight.w300);
+    final cueStyle = TextStyle(
+        fontSize: 13, fontStyle: FontStyle.italic, color: c.labourText);
+    final countStyle = TextStyle(
+        fontSize: 40,
+        fontWeight: FontWeight.w100,
+        color: c.labourText,
+        letterSpacing: 2);
+    final whenStyle = Theme.of(context)
+        .textTheme
+        .bodyMedium
+        ?.copyWith(color: c.textSecondary);
+    final rhythmStyle = TextStyle(
+        fontSize: 12, color: c.labourText, fontWeight: FontWeight.w500);
 
     return Scaffold(
       backgroundColor: c.background,
@@ -265,7 +277,7 @@ class _LabourBreathingScreenState extends State<LabourBreathingScreen>
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(colors: [
-                    w.primary.withValues(alpha: 0.10),
+                    c.labour.withValues(alpha: 0.10),
                     Colors.transparent,
                   ]),
                 ),
@@ -288,13 +300,20 @@ class _LabourBreathingScreenState extends State<LabourBreathingScreen>
                               size: 18, color: c.textSecondary),
                         ),
                         const Spacer(),
-                        if (_phase != _Phase.ready)
-                          TextButton(
+                        // Space is kept when hidden so the header never
+                        // changes height.
+                        Visibility(
+                          visible: _phase != _Phase.ready,
+                          maintainSize: true,
+                          maintainAnimation: true,
+                          maintainState: true,
+                          child: TextButton(
                             onPressed: _stopBreathing,
                             child: Text('Stop',
                                 style: TextStyle(
                                     color: c.textMuted, fontSize: 13)),
                           ),
+                        ),
                       ],
                     ),
                   ),
@@ -304,8 +323,7 @@ class _LabourBreathingScreenState extends State<LabourBreathingScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Labour Breathing',
-                            style:
-                                Theme.of(context).textTheme.headlineMedium),
+                            style: Theme.of(context).textTheme.headlineMedium),
                         const SizedBox(height: 4),
                         Text('Breathe with the wave, not against it.',
                             style: Theme.of(context)
@@ -325,15 +343,16 @@ class _LabourBreathingScreenState extends State<LabourBreathingScreen>
                         _TechniqueChip(
                           label: _techniques[i].name,
                           selected: i == _selected,
-                          primary: w.primary,
-                          subtle: w.subtle,
+                          primary: c.labourText,
+                          subtle: c.labourSubtle,
                           onTap: () => _selectTechnique(i),
                         ),
                     ],
                   ),
                   const SizedBox(height: 12),
 
-                  // When-to-use line + rhythm
+                  // When-to-use line + rhythm. Both reserve the height of
+                  // the tallest technique so switching never moves content.
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24),
                     child: Column(
@@ -345,35 +364,41 @@ class _LabourBreathingScreenState extends State<LabourBreathingScreen>
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 7, vertical: 3),
                               decoration: BoxDecoration(
-                                color: w.primary.withValues(alpha: 0.12),
+                                color: c.labour.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(6),
                                 border: Border.all(
-                                    color: w.primary.withValues(alpha: 0.25),
+                                    color: c.labour.withValues(alpha: 0.25),
                                     width: 0.5),
                               ),
-                              child: Text(_tech.tag,
+                              // Width of the widest tag, so the rhythm text
+                              // keeps the same wrap width per technique.
+                              child: _TallestOf(
+                                  options: [for (final t in _techniques) t.tag],
+                                  current: _tech.tag,
                                   style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 0.8,
-                                      color: w.primary)),
+                                      color: c.labourText)),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: Text(_tech.rhythmLabel,
-                                  style: TextStyle(
-                                      fontSize: 12,
-                                      color: w.accent,
-                                      fontWeight: FontWeight.w500)),
+                              child: _TallestOf(
+                                options: [
+                                  for (final t in _techniques) t.rhythmLabel
+                                ],
+                                current: _tech.rhythmLabel,
+                                style: rhythmStyle,
+                              ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 8),
-                        Text(_tech.when,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ?.copyWith(color: c.textSecondary)),
+                        _TallestOf(
+                          options: [for (final t in _techniques) t.when],
+                          current: _tech.when,
+                          style: whenStyle,
+                        ),
                       ],
                     ),
                   ),
@@ -385,7 +410,7 @@ class _LabourBreathingScreenState extends State<LabourBreathingScreen>
                       onTap: _phase == _Phase.ready ? _startBreathing : null,
                       child: BreathingOrb(
                         controller: _orb,
-                        color: w.primary,
+                        color: c.labour,
                         minSize: 110,
                         maxSize: 210,
                         centerChild: _phase == _Phase.ready
@@ -394,56 +419,57 @@ class _LabourBreathingScreenState extends State<LabourBreathingScreen>
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 2,
-                                    color: c.orbLabel))
+                                    color: c.onLabour))
                             : null,
                       ),
                     ),
                   ),
 
-                  // Phase label + count
-                  Center(
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 400),
-                      transitionBuilder: (child, animation) =>
-                          FadeTransition(opacity: animation, child: child),
-                      child: Column(
-                        key: ValueKey('$_phase-${_tech.name}'),
-                        children: [
-                          Text(_phaseLabel,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
-                                  ?.copyWith(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w300)),
-                          if (_phaseCue != null) ...[
+                  // Phase label + cue + count. All three rows are always
+                  // laid out (invisible when unused) so the block keeps one
+                  // height in every phase and technique (P0-7 §1).
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Center(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 400),
+                        transitionBuilder: (child, animation) =>
+                            FadeTransition(opacity: animation, child: child),
+                        child: Column(
+                          key: ValueKey('$_phase-${_tech.name}'),
+                          children: [
+                            _TallestOf(
+                              options: _allPhaseLabels,
+                              current: _phaseLabel,
+                              style: labelStyle,
+                              textAlign: TextAlign.center,
+                            ),
                             const SizedBox(height: 4),
-                            Text(_phaseCue!,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                    fontSize: 13,
-                                    fontStyle: FontStyle.italic,
-                                    color: w.accent)),
-                          ],
-                          if (_phase != _Phase.ready && _tech.showCounts) ...[
+                            _ReservedLines(
+                              text: _phaseCue ?? '',
+                              lines: 2,
+                              style: cueStyle,
+                            ),
                             const SizedBox(height: 6),
-                            Text('$_secondsLeft',
-                                style: TextStyle(
-                                    fontSize: 40,
-                                    fontWeight: FontWeight.w100,
-                                    color: w.primary,
-                                    letterSpacing: 2)),
+                            Visibility(
+                              visible: showCount,
+                              maintainSize: true,
+                              maintainAnimation: true,
+                              maintainState: true,
+                              child: Text(showCount ? '$_secondsLeft' : '0',
+                                  style: countStyle),
+                            ),
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(height: 28),
 
                   // Contraction timer — runs alongside whichever technique is active
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
-                    child: _ContractionTimer(warm: w),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(24, 0, 24, 40),
+                    child: _ContractionTimer(),
                   ),
                 ],
               ),
@@ -455,66 +481,190 @@ class _LabourBreathingScreenState extends State<LabourBreathingScreen>
   }
 }
 
-// ── Contraction timer ─────────────────────────────────────────────────────────
+// ── Fixed-height text helpers ─────────────────────────────────────────────────
 
-class _Contraction {
-  final DateTime start;
-  final Duration duration;
-  const _Contraction({required this.start, required this.duration});
-}
+/// Shows [current] but reserves the size (height and width) of the largest
+/// of [options], so the row never grows or shrinks when the text changes. Follows the system
+/// text scale because the placeholders use the same style.
+class _TallestOf extends StatelessWidget {
+  final List<String> options;
+  final String current;
+  final TextStyle? style;
+  final TextAlign textAlign;
 
-class _ContractionTimer extends StatefulWidget {
-  final _WarmColors warm;
-  const _ContractionTimer({required this.warm});
+  const _TallestOf({
+    required this.options,
+    required this.current,
+    required this.style,
+    this.textAlign = TextAlign.start,
+  });
 
   @override
-  State<_ContractionTimer> createState() => _ContractionTimerState();
+  Widget build(BuildContext context) {
+    final align = textAlign == TextAlign.center
+        ? Alignment.topCenter
+        : AlignmentDirectional.topStart;
+    return Stack(
+      alignment: align,
+      children: [
+        for (final o in {...options}.where((o) => o != current))
+          ExcludeSemantics(
+            child: Opacity(
+              opacity: 0,
+              child: Text(o, style: style, textAlign: textAlign),
+            ),
+          ),
+        Text(current, style: style, textAlign: textAlign),
+      ],
+    );
+  }
 }
 
-class _ContractionTimerState extends State<_ContractionTimer> {
-  final List<_Contraction> _history = [];
+/// Shows [text] (up to [lines], ellipsised) inside a box that is always
+/// [lines] tall in [style].
+class _ReservedLines extends StatelessWidget {
+  final String text;
+  final int lines;
+  final TextStyle style;
+
+  const _ReservedLines(
+      {required this.text, required this.lines, required this.style});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.topCenter,
+      children: [
+        ExcludeSemantics(
+          child: Opacity(
+            opacity: 0,
+            child: Text(List.filled(lines, 'A').join('\n'),
+                style: style, maxLines: lines),
+          ),
+        ),
+        Text(text,
+            textAlign: TextAlign.center,
+            maxLines: lines,
+            overflow: TextOverflow.ellipsis,
+            style: style),
+      ],
+    );
+  }
+}
+
+// ── Contraction timer ─────────────────────────────────────────────────────────
+
+class _ContractionTimer extends ConsumerStatefulWidget {
+  const _ContractionTimer();
+
+  @override
+  ConsumerState<_ContractionTimer> createState() => _ContractionTimerState();
+}
+
+class _ContractionTimerState extends ConsumerState<_ContractionTimer> {
+  late final ContractionStore _store;
+  List<Contraction> _history = const [];
   DateTime? _activeStart;
   Timer? _ticker;
+  bool _loaded = false;
 
   bool get _running => _activeStart != null;
 
   Duration get _elapsed =>
       _running ? DateTime.now().difference(_activeStart!) : Duration.zero;
 
-  /// Time from the previous contraction's start to the most recent start.
-  Duration? get _frequency {
-    final starts = [
-      ..._history.map((c) => c.start),
-      if (_activeStart != null) _activeStart!,
-    ]..sort();
-    if (starts.length < 2) return null;
-    return starts.last.difference(starts[starts.length - 2]);
+  Duration? get _frequency => ContractionRules.interval(_history, _activeStart);
+
+  Duration? get _averageDuration => ContractionRules.averageDuration(_history);
+
+  @override
+  void initState() {
+    super.initState();
+    _store = ref.read(contractionStoreProvider);
+    _load();
   }
 
-  Duration? get _averageDuration {
-    if (_history.isEmpty) return null;
-    final totalMs = _history.fold<int>(
-        0, (sum, c) => sum + c.duration.inMilliseconds);
-    return Duration(milliseconds: totalMs ~/ _history.length);
+  Future<void> _load() async {
+    try {
+      final result = await _store.load(DateTime.now());
+      if (!mounted) return;
+      setState(() {
+        _history = result.log.items;
+        _activeStart = result.log.activeStart?.toLocal();
+        _loaded = true;
+      });
+      if (_running) _startTicker();
+      if (result.droppedActive) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            const SnackBar(content: Text('An unfinished timing was cleared.')));
+      }
+    } catch (e, st) {
+      // Storage unavailable: the timer still works in memory for this visit.
+      reportContractionStorageError(e, st);
+      if (mounted) setState(() => _loaded = true);
+    }
+  }
+
+  void _persist(Future<void> Function() write) {
+    write().catchError(reportContractionStorageError);
+  }
+
+  void _startTicker() {
+    _ticker?.cancel();
+    _ticker =
+        Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
   }
 
   void _toggle() {
+    if (!_loaded) return;
     HapticFeedback.mediumImpact();
     if (_running) {
-      final contraction = _Contraction(
+      final now = DateTime.now();
+      final contraction = Contraction(
         start: _activeStart!,
-        duration: DateTime.now().difference(_activeStart!),
+        duration: now.difference(_activeStart!),
       );
       _ticker?.cancel();
+      final next = ContractionRules.prepend(_history, contraction);
       setState(() {
-        _history.insert(0, contraction);
+        _history = next;
         _activeStart = null;
       });
+      _persist(() => _store.saveStopped(next));
     } else {
-      setState(() => _activeStart = DateTime.now());
-      _ticker = Timer.periodic(
-          const Duration(seconds: 1), (_) => setState(() {}));
+      final start = DateTime.now();
+      setState(() => _activeStart = start);
+      _startTicker();
+      _persist(() => _store.saveActive(start));
     }
+  }
+
+  Future<void> _confirmClear() async {
+    final c = context.colors;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: c.surface,
+        title: const Text('Clear contraction history?'),
+        content:
+            const Text('This removes all timed contractions from this phone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text('Cancel', style: TextStyle(color: c.textSecondary)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text('Clear', style: TextStyle(color: c.labourText)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _history = const []);
+    _persist(_store.clear);
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(const SnackBar(content: Text('History cleared')));
   }
 
   @override
@@ -530,15 +680,60 @@ class _ContractionTimerState extends State<_ContractionTimer> {
   }
 
   static String _fmtClock(DateTime t) {
-    final h12 = t.hour % 12 == 0 ? 12 : t.hour % 12;
-    return '$h12:${t.minute.toString().padLeft(2, '0')}';
+    final local = t.toLocal();
+    final h12 = local.hour % 12 == 0 ? 12 : local.hour % 12;
+    return '$h12:${local.minute.toString().padLeft(2, '0')}';
+  }
+
+  Widget _historyRow(BuildContext context, Contraction? con, int i) {
+    final c = context.colors;
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: c.labour.withValues(alpha: 1 - i * 0.3),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(con == null ? '12:00' : _fmtClock(con.start),
+              style: TextStyle(fontSize: 13, color: c.textSecondary)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text('lasted ${con == null ? '0:00' : _fmt(con.duration)}',
+                textAlign: TextAlign.end,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: c.textPrimary)),
+          ),
+        ],
+      ),
+    );
+    // Empty rows keep their space so the card never changes height.
+    return Visibility(
+      visible: con != null,
+      maintainSize: true,
+      maintainAnimation: true,
+      maintainState: true,
+      child: row,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final w = widget.warm;
     final last3 = _history.take(3).toList();
+    final avg = _averageDuration;
+    final interval = _frequency;
+    final showClear = _history.isNotEmpty && !_running;
+    final fg = c.labourText;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -547,12 +742,12 @@ class _ContractionTimerState extends State<_ContractionTimer> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [w.primary.withValues(alpha: 0.06), c.surface],
+          colors: [c.labour.withValues(alpha: 0.06), c.surface],
         ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
             color: _running
-                ? w.primary.withValues(alpha: 0.4)
+                ? c.labour.withValues(alpha: 0.4)
                 : c.border.withValues(alpha: 0.6),
             width: 0.8),
       ),
@@ -561,24 +756,54 @@ class _ContractionTimerState extends State<_ContractionTimer> {
         children: [
           Row(
             children: [
-              Text('CONTRACTION TIMER',
-                  style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1,
-                      color: w.primary)),
-              const Spacer(),
-              if (_averageDuration != null)
-                Text('avg ${_fmt(_averageDuration!)}',
-                    style: TextStyle(fontSize: 12, color: c.textMuted)),
+              // Title with "avg" underneath; Clear sits on the right.
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('CONTRACTION TIMER',
+                        style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1,
+                            color: fg)),
+                    Visibility(
+                      visible: avg != null,
+                      maintainSize: true,
+                      maintainAnimation: true,
+                      maintainState: true,
+                      child: Text('avg ${_fmt(avg ?? Duration.zero)}',
+                          style: TextStyle(fontSize: 12, color: c.textMuted)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 4),
+              Visibility(
+                visible: showClear,
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                child: TextButton(
+                  onPressed: showClear ? _confirmClear : null,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                    foregroundColor: c.textSecondary,
+                  ),
+                  child: Text('Clear',
+                      style: TextStyle(fontSize: 13, color: c.textSecondary)),
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
 
           Row(
             children: [
-              // Start/stop button
+              // Start/stop button — fixed 76dp circle; only colours change.
               GestureDetector(
+                key: labourTimerButtonKey,
                 onTap: _toggle,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
@@ -587,99 +812,111 @@ class _ContractionTimerState extends State<_ContractionTimer> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: _running
-                        ? w.accent.withValues(alpha: 0.18)
-                        : w.subtle,
+                        ? c.labourAccent.withValues(alpha: 0.18)
+                        : c.labourSubtle,
                     border: Border.all(
-                        color: _running ? w.accent : w.primary, width: 1.4),
+                        color: _running ? c.labourAccent : c.labour,
+                        width: 1.4),
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        _running
-                            ? Icons.stop_rounded
-                            : Icons.play_arrow_rounded,
-                        color: _running ? w.accent : w.primary,
-                        size: 26,
-                      ),
-                      Text(_running ? 'STOP' : 'START',
-                          style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1,
-                              color: _running ? w.accent : w.primary)),
-                    ],
+                  // Fixed circle: cap text growth inside it so the label
+                  // never overflows at large font scales.
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.3,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          _running
+                              ? Icons.stop_rounded
+                              : Icons.play_arrow_rounded,
+                          color: fg,
+                          size: 26,
+                        ),
+                        Text(_running ? 'STOP' : 'START',
+                            style: TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1,
+                                color: fg)),
+                      ],
+                    ),
                   ),
                 ),
               ),
               const SizedBox(width: 20),
 
-              // Live stats
+              // Live stats — always three rows.
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       _running ? _fmt(_elapsed) : '—',
+                      maxLines: 1,
                       style: TextStyle(
                           fontSize: 34,
                           fontWeight: FontWeight.w200,
                           letterSpacing: 1,
-                          color: _running ? w.accent : c.textMuted),
+                          color: _running ? fg : c.textMuted),
                     ),
-                    Text(
-                      _running ? 'contraction in progress' : 'duration',
+                    _TallestOf(
+                      options: const ['contraction in progress', 'duration'],
+                      current:
+                          _running ? 'contraction in progress' : 'duration',
                       style: TextStyle(fontSize: 11, color: c.textMuted),
                     ),
-                    if (_frequency != null) ...[
-                      const SizedBox(height: 6),
-                      Text('${_fmt(_frequency!)} apart',
+                    const SizedBox(height: 6),
+                    Visibility(
+                      visible: interval != null,
+                      maintainSize: true,
+                      maintainAnimation: true,
+                      maintainState: true,
+                      child: Text('${_fmt(interval ?? Duration.zero)} apart',
+                          maxLines: 1,
                           style: TextStyle(
                               fontSize: 13,
                               color: c.textSecondary,
                               fontWeight: FontWeight.w500)),
-                    ],
+                    ),
                   ],
                 ),
               ),
             ],
           ),
 
-          // Last 3 contractions
-          if (last3.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Divider(color: c.border.withValues(alpha: 0.5), height: 1),
-            const SizedBox(height: 10),
-            ...last3.asMap().entries.map((entry) {
-              final i = entry.key;
-              final con = entry.value;
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: w.primary.withValues(alpha: 1 - i * 0.3),
+          // History: divider + 3 reserved rows; the empty hint sits inside
+          // the same height.
+          const SizedBox(height: 16),
+          Divider(color: c.border.withValues(alpha: 0.5), height: 1),
+          const SizedBox(height: 10),
+          Stack(
+            children: [
+              Column(
+                children: [
+                  for (var i = 0; i < 3; i++)
+                    _historyRow(context, i < last3.length ? last3[i] : null, i),
+                ],
+              ),
+              if (_history.isEmpty)
+                Positioned.fill(
+                  child: Align(
+                    alignment: AlignmentDirectional.topStart,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        labourTimerEmptyHint,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(color: c.textSecondary),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Text(_fmtClock(con.start),
-                        style: TextStyle(
-                            fontSize: 13, color: c.textSecondary)),
-                    const Spacer(),
-                    Text('lasted ${_fmt(con.duration)}',
-                        style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: c.textPrimary)),
-                  ],
+                  ),
                 ),
-              );
-            }),
-          ],
+            ],
+          ),
         ],
       ),
     );
