@@ -225,8 +225,9 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
 
     showModalBottomSheet(
       context: context,
+      // Cover the nav bar too; surface comes from the live bottomSheetTheme.
+      useRootNavigator: true,
       isScrollControlled: true,
-      backgroundColor: context.colors.surface,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) => Padding(
@@ -312,7 +313,8 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
     final c = context.colors;
     showModalBottomSheet(
       context: context,
-      backgroundColor: c.surface,
+      // Cover the nav bar too; surface comes from the live bottomSheetTheme.
+      useRootNavigator: true,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) => SafeArea(

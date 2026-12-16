@@ -137,16 +137,23 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen>
     // banner is inserted then, the page is still behind the sheet's modal
     // barrier (semantics blocked) and the list's semantics node keeps its
     // old position after the barrier goes (QC F1).
-    final navigator = Navigator.of(context);
+    //
+    // Root navigator (= showModalBottomSheet(useRootNavigator: true)) so the
+    // scrim covers the nav bar too. No backgroundColor is pinned here: the
+    // sheet takes the surface from the live bottomSheetTheme, and the editor
+    // reads context.colors on every build, so a light/dark switch while the
+    // sheet is open repaints both background and text (the title used to go
+    // invisible: new-theme ink on the old-theme surface).
+    final navigator = Navigator.of(context, rootNavigator: true);
     final l10n = MaterialLocalizations.of(context);
     final route = ModalBottomSheetRoute<bool>(
       builder: (_) => _ReminderEditor(existing: existing, ref: ref),
       capturedThemes:
           InheritedTheme.capture(from: context, to: navigator.context),
       isScrollControlled: true,
+      useSafeArea: true,
       barrierLabel: l10n.scrimLabel,
       barrierOnTapHint: l10n.scrimOnTapHint(l10n.bottomSheetLabel),
-      backgroundColor: context.colors.surface,
       modalBarrierColor: Theme.of(context).bottomSheetTheme.modalBarrierColor,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
@@ -400,6 +407,9 @@ class _ReminderEditorState extends State<_ReminderEditor> {
   late Set<int> _weekdays;
   late bool _loud;
 
+  /// Set when Save is tapped with an empty name; cleared on typing.
+  String? _titleError;
+
   static const _dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
   @override
@@ -420,6 +430,11 @@ class _ReminderEditorState extends State<_ReminderEditor> {
     super.dispose();
   }
 
+  static Color _errorInk(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+          ? const Color(0xFFFF9C9C)
+          : const Color(0xFFB3261E);
+
   Future<void> _pickTime() async {
     final picked = await showTimePicker(context: context, initialTime: _time);
     if (picked != null) setState(() => _time = picked);
@@ -427,7 +442,10 @@ class _ReminderEditorState extends State<_ReminderEditor> {
 
   void _save() {
     final title = _titleCtrl.text.trim();
-    if (title.isEmpty) return;
+    if (title.isEmpty) {
+      setState(() => _titleError = 'Give the reminder a name first.');
+      return;
+    }
 
     final notifier = widget.ref.read(remindersProvider.notifier);
     final enabled = widget.existing?.enabled ?? true;
@@ -474,8 +492,23 @@ class _ReminderEditorState extends State<_ReminderEditor> {
             autofocus: widget.existing == null,
             textCapitalization: TextCapitalization.sentences,
             style: TextStyle(fontSize: 15, color: c.textPrimary),
+            onChanged: (_) {
+              if (_titleError != null) setState(() => _titleError = null);
+            },
             decoration: InputDecoration(
               hintText: 'e.g. Take meds',
+              errorText: _titleError,
+              errorMaxLines: 3,
+              // Theme error red (#FF6B6B) is under 4.5:1 on the light surface.
+              errorStyle: TextStyle(fontSize: 13, color: _errorInk(context)),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: _errorInk(context)),
+              ),
+              focusedErrorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: _errorInk(context), width: 1.5),
+              ),
               hintStyle: TextStyle(color: c.textMuted),
               filled: true,
               fillColor: c.surfaceElevated,

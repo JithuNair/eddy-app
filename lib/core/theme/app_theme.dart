@@ -25,7 +25,15 @@ class AppTheme {
   static ThemeData get light => _build(Brightness.light, ColorTokens.light);
 
   static ThemeData _build(Brightness brightness, ColorTokens c) {
-    final base = GoogleFonts.plusJakartaSansTextTheme();
+    // Every Material style (buttons, AppBar titles, dialogs, pickers…) gets
+    // Plus Jakarta Sans, not only the handful customised below; unset styles
+    // used to fall back to Roboto. Colours come from the M3 defaults for this
+    // brightness, then the app's own overrides are layered on top.
+    final m3 = ThemeData(useMaterial3: true, brightness: brightness);
+    final base = m3.textTheme.apply(
+      bodyColor: c.textPrimary,
+      displayColor: c.textPrimary,
+    );
 
     return ThemeData(
       useMaterial3: true,
@@ -43,47 +51,58 @@ class AppTheme {
         onSurface: c.textPrimary,
       ),
       extensions: [c],
-      textTheme: TextTheme(
-        displayLarge: base.displayLarge?.copyWith(
+      // Wrapping the merged theme (rather than copyWith on a Jakarta style)
+      // picks the font file that matches each style's final weight.
+      textTheme: GoogleFonts.plusJakartaSansTextTheme(base.merge(TextTheme(
+        displayLarge: TextStyle(
           fontSize: 34,
           fontWeight: FontWeight.w300,
           color: c.textPrimary,
           letterSpacing: -0.5,
         ),
-        headlineMedium: base.headlineMedium?.copyWith(
+        headlineMedium: TextStyle(
           fontSize: 24,
           fontWeight: FontWeight.w600,
           color: c.textPrimary,
           letterSpacing: -0.3,
         ),
-        titleMedium: base.titleMedium?.copyWith(
+        titleMedium: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w600,
           color: c.textPrimary,
         ),
-        bodyLarge: base.bodyLarge?.copyWith(
+        bodyLarge: TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w400,
           color: c.textSecondary,
           height: 1.55,
         ),
-        bodyMedium: base.bodyMedium?.copyWith(
+        bodyMedium: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w400,
           color: c.textSecondary,
           height: 1.5,
         ),
-        bodySmall: base.bodySmall?.copyWith(
+        bodySmall: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w400,
           color: c.textSecondary,
         ),
-        labelSmall: base.labelSmall?.copyWith(
+        labelSmall: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
           color: c.textMuted,
           letterSpacing: 0.8,
         ),
+      ))),
+      primaryTextTheme: GoogleFonts.plusJakartaSansTextTheme(m3.primaryTextTheme),
+      bottomSheetTheme: BottomSheetThemeData(
+        // Resolved from the live theme every build, so an open sheet follows
+        // a light/dark switch (call sites no longer pin a colour at push time).
+        backgroundColor: c.surface,
+        modalBackgroundColor: c.surface,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: false,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,

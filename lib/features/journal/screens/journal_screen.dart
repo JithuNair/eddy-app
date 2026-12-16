@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/color_tokens.dart';
-import '../../../core/providers/theme_provider.dart';
+import '../../../core/widgets/eddy_header.dart';
 import '../models/journal_entry.dart';
 import '../providers/journal_provider.dart';
 import '../providers/journal_lock_provider.dart';
@@ -180,45 +180,16 @@ class _JournalContentState extends ConsumerState<_JournalContent> {
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
-            // Header
+            // Header: the shared EddyHeader (brand mark, title, subtitle,
+            // theme toggle) with the app-lock control as a trailing action.
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-                child: Row(
-                  children: [
-                    Image.asset('assets/icons/nav/journal.png',
-                        width: 28, height: 28),
-                    const SizedBox(width: 10),
-                    Text('eddy',
-                        style: TextStyle(
-                            color: c.journalText,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.3)),
-                    const Spacer(),
-                    _LockToggle(),
-                    const SizedBox(width: 8),
-                    _JournalThemeToggle(),
-                  ],
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Journal',
-                        style: TextStyle(
-                            fontSize: 34,
-                            fontWeight: FontWeight.w700,
-                            color: c.textPrimary,
-                            height: 1.1)),
-                    const SizedBox(height: 6),
-                    Text('Your private space. No judgement.',
-                        style: TextStyle(fontSize: 15, color: c.textSecondary)),
-                  ],
+                padding: const EdgeInsets.only(bottom: 4),
+                child: EddyHeader(
+                  title: 'Journal',
+                  subtitle: 'Your private space. No judgement.',
+                  accentColor: c.journal,
+                  actions: [_LockToggle()],
                 ),
               ),
             ),
@@ -473,35 +444,6 @@ class _JournalContentState extends ConsumerState<_JournalContent> {
   }
 }
 
-// ── Theme toggle (Journal-hosted) ─────────────────────────────────────────────
-
-class _JournalThemeToggle extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isDark = ref.watch(themeModeProvider.notifier).isDark;
-    final asset = isDark
-        ? 'assets/icons/theme/dark_mode_owl.png'
-        : 'assets/icons/theme/light_mode_eagle.png';
-    final c = context.colors;
-    return GestureDetector(
-      onTap: () => ref.read(themeModeProvider.notifier).toggle(),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: c.surface,
-          shape: BoxShape.circle,
-          border: Border.all(color: c.border),
-        ),
-        child: ClipOval(
-          child: Image.asset(asset, fit: BoxFit.cover),
-        ),
-      ),
-    );
-  }
-}
-
 // ── Lock toggle chip ───────────────────────────────────────────────────────────
 
 class _LockToggle extends ConsumerWidget {
@@ -509,47 +451,66 @@ class _LockToggle extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final enabled = ref.watch(journalLockEnabledProvider);
     final c = context.colors;
-    return GestureDetector(
-      onTap: () async {
-        if (!enabled) {
-          // Verify biometrics before enabling lock
-          final ok =
-              await ref.read(journalUnlockedProvider.notifier).authenticate();
-          if (ok) {
-            ref.read(journalLockEnabledProvider.notifier).setEnabled(true);
-          }
-        } else {
-          ref.read(journalLockEnabledProvider.notifier).setEnabled(false);
+    final label = enabled ? 'App lock: On' : 'App lock: Off';
+    Future<void> onTap() async {
+      if (!enabled) {
+        // Verify biometrics before enabling lock
+        final ok =
+            await ref.read(journalUnlockedProvider.notifier).authenticate();
+        if (ok) {
+          ref.read(journalLockEnabledProvider.notifier).setEnabled(true);
         }
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: enabled
-              ? c.journal.withValues(alpha: 0.15)
-              : c.surfaceElevated,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-              color: enabled ? c.journal.withValues(alpha: 0.4) : c.border),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-                enabled
-                    ? Icons.lock_rounded
-                    : Icons.lock_open_rounded,
-                size: 14,
-                color: enabled ? c.journal : c.textMuted),
-            const SizedBox(width: 5),
-            Text(enabled ? 'Locked' : 'Unlocked',
-                style: TextStyle(
-                    fontSize: 12,
-                    color: enabled ? c.journal : c.textMuted,
-                    fontWeight: FontWeight.w500)),
-          ],
+      } else {
+        ref.read(journalLockEnabledProvider.notifier).setEnabled(false);
+      }
+    }
+
+    return Semantics(
+      button: true,
+      label: label,
+      hint: enabled ? 'Turn off app lock' : 'Lock the journal with biometrics',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        // 48dp tall touch area around the visual chip.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Center(
+            widthFactor: 1,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: enabled
+                    ? c.journal.withValues(alpha: 0.15)
+                    : c.surfaceElevated,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                    color:
+                        enabled ? c.journal.withValues(alpha: 0.4) : c.border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                      enabled ? Icons.lock_rounded : Icons.lock_open_rounded,
+                      size: 14,
+                      color: enabled ? c.journalText : c.textSecondary),
+                  const SizedBox(width: 5),
+                  Text(label,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(
+                          fontSize: 12,
+                          color: enabled ? c.journalText : c.textSecondary,
+                          fontWeight: FontWeight.w500)),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

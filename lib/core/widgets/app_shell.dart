@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../theme/color_tokens.dart';
-import '../providers/theme_provider.dart';
 
-class AppShell extends ConsumerWidget {
+class AppShell extends StatelessWidget {
   final Widget child;
 
   const AppShell({super.key, required this.child});
@@ -43,6 +41,7 @@ class AppShell extends ConsumerWidget {
     '/regulate/grounding',
     '/regulate/labour',
     '/focus/session',
+    '/momentum/tracker',
   ];
 
   int _indexFor(String loc) {
@@ -53,7 +52,9 @@ class AppShell extends ConsumerWidget {
     return 0;
   }
 
-  bool _showNav(String loc) =>
+  /// Drill-in screens are full-screen: no nav bar.
+  @visibleForTesting
+  static bool showNavFor(String loc) =>
       !_subRoutes.any((r) => loc.startsWith(r));
 
   Color _activeColor(int index, ColorTokens c) {
@@ -61,79 +62,26 @@ class AppShell extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final loc = GoRouterState.of(context).uri.toString();
     final index = _indexFor(loc);
-    final showNav = _showNav(loc);
     final c = context.colors;
-    final activeColor = _activeColor(index, c);
-    final isDark = ref.watch(themeModeProvider.notifier).isDark;
 
-    return Stack(
+    // The theme toggle used to float here as a Stack overlay above the
+    // Navigator, so it stayed lit over sheet scrims. It now lives in each
+    // tab's header (EddyHeader / Journal).
+    return Column(
       children: [
-        Column(
-          children: [
-            Expanded(child: child),
-            if (showNav)
-              _NavBar(
-                tabs: _tabs,
-                activeIndex: index,
-                activeColor: activeColor,
-                colors: c,
-                onTap: (path) => context.go(path),
-              ),
-          ],
-        ),
-        if (showNav && !loc.startsWith('/journal'))
-          Positioned(
-            top: MediaQuery.of(context).padding.top + 8,
-            right: 20,
-            child: _ThemeToggle(isDark: isDark, onToggle: () {
-              ref.read(themeModeProvider.notifier).toggle();
-            }),
+        Expanded(child: child),
+        if (showNavFor(loc))
+          _NavBar(
+            tabs: _tabs,
+            activeIndex: index,
+            activeColor: _activeColor(index, c),
+            colors: c,
+            onTap: (path) => context.go(path),
           ),
       ],
-    );
-  }
-}
-
-// ── Theme toggle ─────────────────────────────────────────────────────────────
-//
-// Dark mode  → shows the owl   (assets/icons/theme/dark_mode_owl.png)
-// Light mode → shows the eagle (assets/icons/theme/light_mode_eagle.png)
-//
-// Tapping switches to the other mode.
-class _ThemeToggle extends StatelessWidget {
-  final bool isDark;
-  final VoidCallback onToggle;
-
-  const _ThemeToggle({required this.isDark, required this.onToggle});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final asset = isDark
-        ? 'assets/icons/theme/dark_mode_owl.png'
-        : 'assets/icons/theme/light_mode_eagle.png';
-
-    return GestureDetector(
-      onTap: onToggle,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: c.surface,
-          shape: BoxShape.circle,
-          border: Border.all(color: c.border),
-        ),
-        child: ClipOval(
-          child: Image.asset(
-            asset,
-            fit: BoxFit.cover,
-          ),
-        ),
-      ),
     );
   }
 }

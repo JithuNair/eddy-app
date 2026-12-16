@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'color_tokens.dart';
 
 // â”€â”€ Radius â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -151,11 +152,12 @@ class EddyText {
         letterSpacing: 0.8,
       );
 
-  static TextStyle timerDisplay(ColorTokens c) => TextStyle(
+  // 'Plus Jakarta Sans' as a raw family name isn't registered (google_fonts
+  // registers per-weight families), so it fell back to Roboto.
+  static TextStyle timerDisplay(ColorTokens c) => GoogleFonts.plusJakartaSans(
         fontSize: 56,
         fontWeight: FontWeight.w200,
         color: c.textPrimary,
         letterSpacing: 4,
-        fontFamily: 'Plus Jakarta Sans',
       );
 }
