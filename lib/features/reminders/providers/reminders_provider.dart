@@ -20,7 +20,7 @@ class RemindersNotifier extends StateNotifier<List<Reminder>> {
       ..sort(_byTime);
     // Re-register alarms on app start so they survive reinstalls/updates.
     for (final r in state) {
-      NotificationService.instance.schedule(r);
+      _scheduleSafely(r);
     }
   }
 
@@ -34,10 +34,18 @@ class RemindersNotifier extends StateNotifier<List<Reminder>> {
         .backupReminders(state.map((r) => r.toJson()).toList());
   }
 
+  /// Schedules without ever failing the save: permissions or plugin errors
+  /// only degrade the alarm (inexact / not scheduled), never the reminder.
+  Future<void> _scheduleSafely(Reminder r) async {
+    try {
+      await NotificationService.instance.schedule(r);
+    } catch (_) {}
+  }
+
   Future<void> add(Reminder reminder) async {
     _box.put(reminder.id, reminder.toJsonString());
     state = [...state, reminder]..sort(_byTime);
-    await NotificationService.instance.schedule(reminder);
+    await _scheduleSafely(reminder);
     _backup();
   }
 
@@ -45,9 +53,14 @@ class RemindersNotifier extends StateNotifier<List<Reminder>> {
     _box.put(reminder.id, reminder.toJsonString());
     state = state.map((r) => r.id == reminder.id ? reminder : r).toList()
       ..sort(_byTime);
-    await NotificationService.instance.schedule(reminder);
+    await _scheduleSafely(reminder);
     _backup();
   }
+
+  /// Cancel + schedule every reminder (disabled ones are just cancelled).
+  /// Called when a permission becomes allowed so late alarms become exact.
+  Future<void> rescheduleAll() =>
+      NotificationService.instance.rescheduleAll(state);
 
   Future<void> toggle(String id) async {
     final r = state.firstWhere((r) => r.id == id);

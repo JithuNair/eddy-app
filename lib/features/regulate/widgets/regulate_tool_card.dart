@@ -62,7 +62,7 @@ class _RegulateToolCardState extends State<RegulateToolCard> {
                   color: c.regulateSubtle,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(widget.icon, color: c.regulate, size: 22),
+                child: Icon(widget.icon, color: c.regulateText, size: 22),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -89,7 +89,7 @@ class _RegulateToolCardState extends State<RegulateToolCard> {
                             style: TextStyle(
                               fontSize: 9,
                               fontWeight: FontWeight.w700,
-                              color: c.regulate,
+                              color: c.regulateText,
                               letterSpacing: 0.8,
                             ),
                           ),
@@ -100,7 +100,7 @@ class _RegulateToolCardState extends State<RegulateToolCard> {
                     Text(
                       widget.subtitle,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: c.regulate.withValues(alpha: 0.8),
+                            color: c.regulateText,
                             fontSize: 13,
                           ),
                     ),

@@ -124,7 +124,7 @@ class _BoxBreathingScreenState extends State<BoxBreathingScreen>
                         style: Theme.of(context)
                             .textTheme
                             .labelSmall
-                            ?.copyWith(color: c.regulate)),
+                            ?.copyWith(color: c.regulateText)),
                   if (_phase != _BoxPhase.ready)
                     TextButton(
                       onPressed: _stop,
@@ -209,7 +209,7 @@ class _BoxBreathingScreenState extends State<BoxBreathingScreen>
                                     style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
-                                        color: c.regulate,
+                                        color: c.regulateText,
                                         letterSpacing: 2)))
                             : null,
                       ),
@@ -240,7 +240,7 @@ class _BoxBreathingScreenState extends State<BoxBreathingScreen>
                         style: TextStyle(
                             fontSize: 52,
                             fontWeight: FontWeight.w100,
-                            color: c.regulate,
+                            color: c.regulateText,
                             letterSpacing: 2)),
                   ],
                 ],

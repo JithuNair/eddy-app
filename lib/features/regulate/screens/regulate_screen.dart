@@ -95,9 +95,6 @@ class _LabourSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final warm = Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFFD4A8CF)
-        : const Color(0xFFA678A0);
     return Row(
       children: [
         Text('FOR LABOUR',
@@ -105,7 +102,7 @@ class _LabourSectionHeader extends StatelessWidget {
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.2,
-                color: warm)),
+                color: c.labourText)),
         const SizedBox(width: 12),
         Expanded(
             child: Divider(color: c.border.withValues(alpha: 0.6), height: 1)),
@@ -127,10 +124,8 @@ class _LabourCardState extends State<_LabourCard> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final warm = isDark ? const Color(0xFFD4A8CF) : const Color(0xFFA678A0);
-    final warmSubtle =
-        isDark ? const Color(0xFF261B2E) : const Color(0xFFF6EDF5);
+    final warm = c.labour;
+    final warmSubtle = c.labourSubtle;
 
     return GestureDetector(
       onTapDown: (_) => setState(() => _pressed = true),
@@ -173,7 +168,7 @@ class _LabourCardState extends State<_LabourCard> {
                   color: warmSubtle,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(Icons.spa_rounded, color: warm, size: 24),
+                child: Icon(Icons.spa_rounded, color: c.labourText, size: 24),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -198,7 +193,7 @@ class _LabourCardState extends State<_LabourCard> {
                                 width: 0.5),
                           ),
                           child: Text('5 TECHNIQUES',
-                              style: EddyText.tag(warm)),
+                              style: EddyText.tag(c.labourText)),
                         ),
                       ],
                     ),
@@ -207,7 +202,7 @@ class _LabourCardState extends State<_LabourCard> {
                         style: Theme.of(context)
                             .textTheme
                             .bodySmall
-                            ?.copyWith(color: warm.withValues(alpha: 0.85))),
+                            ?.copyWith(color: c.labourText)),
                     const SizedBox(height: 8),
                     Text(
                         'Guided rhythms from early labour to pushing, plus a contraction timer.',
@@ -344,7 +339,7 @@ class _RegulateCardState extends State<_RegulateCard> {
                                 width: 0.5),
                           ),
                           child: Text(widget.tag,
-                              style: EddyText.tag(widget.color)),
+                              style: EddyText.tag(c.textFor(widget.color))),
                         ),
                       ],
                     ),
@@ -352,7 +347,7 @@ class _RegulateCardState extends State<_RegulateCard> {
                     Text(
                       widget.subtitle,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: widget.color.withValues(alpha: 0.8),
+                            color: c.textFor(widget.color),
                           ),
                     ),
                     const SizedBox(height: 8),

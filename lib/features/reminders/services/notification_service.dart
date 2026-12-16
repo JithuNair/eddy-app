@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -40,22 +41,48 @@ class NotificationService {
     );
 
     _initialized = true;
-
-    // Ask for permissions separately and defensively — a failure here must
-    // never block app startup. If denied/unavailable, reminders still save;
-    // permissions are re-requested when the user opens the Reminders tab.
-    await requestPermissions();
+    // No permission prompts at launch (P0-9 §4). Notifications are asked for
+    // after the first enabled reminder is saved; exact alarms only from the
+    // Reminders banner's "Allow" button.
   }
 
-  Future<void> requestPermissions() async {
-    try {
-      final android = _plugin.resolvePlatformSpecificImplementation<
+  AndroidFlutterLocalNotificationsPlugin? get _android =>
+      _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
-      await android?.requestNotificationsPermission();
-      await android?.requestExactAlarmsPermission();
+
+  /// Notifications allowed for Eddy (Android 13+ grant and app switch).
+  Future<bool> notificationsEnabled() async {
+    try {
+      return await _android?.areNotificationsEnabled() ?? true;
     } catch (_) {
-      // Ignore — scheduling still works; the OS simply prompts later.
+      return true;
     }
+  }
+
+  /// Exact alarms allowed (Android 12+). Treated as allowed below 12, where
+  /// the plugin reports true.
+  Future<bool> canScheduleExact() async {
+    try {
+      return await _android?.canScheduleExactNotifications() ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Shows the system notification prompt where Android still allows it.
+  Future<bool> requestNotifications() async {
+    try {
+      return await _android?.requestNotificationsPermission() ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Opens the system "Alarms & reminders" page for Eddy.
+  Future<void> requestExactAlarms() async {
+    try {
+      await _android?.requestExactAlarmsPermission();
+    } catch (_) {}
   }
 
   AndroidNotificationDetails _details(Reminder r) {
@@ -101,40 +128,63 @@ class NotificationService {
     return scheduled;
   }
 
+  /// Schedules [r]. Never throws because of permissions: uses exact alarms
+  /// when allowed, otherwise inexact; a PlatformException on exact retries
+  /// once as inexact (P0-9 §5).
   Future<void> schedule(Reminder r) async {
-    await cancel(r);
-    if (!r.enabled) return;
+    try {
+      await cancel(r);
+      if (!r.enabled) return;
+      final exact = await canScheduleExact();
+      await _scheduleAll(r, exact);
+    } catch (_) {
+      // Scheduling degraded or failed; the reminder itself is still saved.
+    }
+  }
 
+  /// Cancels and re-schedules every enabled reminder (e.g. after exact
+  /// alarms were allowed, so late reminders become on-time).
+  Future<void> rescheduleAll(Iterable<Reminder> reminders) async {
+    for (final r in reminders) {
+      await schedule(r);
+    }
+  }
+
+  Future<void> _scheduleAll(Reminder r, bool exact) async {
     final details = NotificationDetails(android: _details(r));
-
-    if (r.isDaily) {
-      await _plugin.zonedSchedule(
-        _notifId(r.id, 0),
-        r.title,
-        'Eddy reminder — ${r.timeLabel}',
-        _nextInstance(r.hour, r.minute),
-        details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-        matchDateTimeComponents: DateTimeComponents.time,
-      );
-    } else {
-      for (final day in r.weekdays) {
-        await _plugin.zonedSchedule(
-          _notifId(r.id, day),
-          r.title,
-          'Eddy reminder — ${r.timeLabel}',
-          _nextInstance(r.hour, r.minute, weekday: day),
-          details,
-          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-          uiLocalNotificationDateInterpretation:
-              UILocalNotificationDateInterpretation.absoluteTime,
-          matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
-        );
+    final slots = r.isDaily ? const [0] : r.weekdays;
+    for (final day in slots) {
+      final id = _notifId(r.id, day);
+      final when = _nextInstance(r.hour, r.minute,
+          weekday: day == 0 ? null : day);
+      final match = day == 0
+          ? DateTimeComponents.time
+          : DateTimeComponents.dayOfWeekAndTime;
+      Future<void> run(AndroidScheduleMode mode) => _plugin.zonedSchedule(
+            id,
+            r.title,
+            'Eddy reminder — ${r.timeLabel}',
+            when,
+            details,
+            androidScheduleMode: mode,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime,
+            matchDateTimeComponents: match,
+          );
+      try {
+        await run(scheduleModeFor(exactAllowed: exact));
+      } on PlatformException {
+        if (!exact) rethrow;
+        await run(AndroidScheduleMode.inexactAllowWhileIdle);
       }
     }
   }
+
+  /// Exact only when the user has allowed "Alarms & reminders".
+  static AndroidScheduleMode scheduleModeFor({required bool exactAllowed}) =>
+      exactAllowed
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle;
 
   Future<void> cancel(Reminder r) async {
     for (var day = 0; day <= 7; day++) {

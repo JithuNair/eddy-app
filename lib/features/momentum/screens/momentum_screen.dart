@@ -60,13 +60,13 @@ class MomentumScreen extends ConsumerWidget {
                                 .textTheme
                                 .labelSmall
                                 ?.copyWith(
-                                  color: c.momentum,
+                                  color: c.momentumText,
                                   letterSpacing: 0.5,
                                 ),
                           ),
                           const SizedBox(width: 2),
                           Icon(Icons.chevron_right_rounded,
-                              size: 14, color: c.momentum),
+                              size: 14, color: c.momentumText),
                         ],
                       ),
                     ),
@@ -149,7 +149,7 @@ class _HabitCard extends StatelessWidget {
                         color: c.momentum.withValues(alpha: 0.2), width: 0.5),
                   ),
                   child: Text('do it today',
-                      style: EddyText.tag(c.momentum)),
+                      style: EddyText.tag(c.momentumText)),
                 ),
                 const SizedBox(width: 8),
               ],
@@ -232,7 +232,7 @@ class _WeekRow extends StatelessWidget {
                 Text('Today',
                     maxLines: 1,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: done ? c.momentum : c.textPrimary,
+                          color: done ? c.momentumText : c.textPrimary,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                         )),
@@ -309,9 +309,9 @@ class _DayDot extends StatelessWidget {
       ),
       child: done
           ? Icon(Icons.check_rounded,
-              size: isToday ? 18 : 14, color: Colors.white)
+              size: isToday ? 18 : 14, color: c.onMomentum)
           : isToday
-              ? Icon(Icons.add_rounded, size: 18, color: c.momentum)
+              ? Icon(Icons.add_rounded, size: 18, color: c.momentumText)
               : null,
     );
   }
@@ -392,9 +392,9 @@ class _HabitOptionsState extends State<_HabitOptions> {
                       borderRadius: BorderRadius.circular(12)),
                   padding: const EdgeInsets.symmetric(vertical: 13),
                 ),
-                child: const Text('Save',
+                child: Text('Save',
                     style: TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.w600)),
+                        color: c.onMomentum, fontWeight: FontWeight.w600)),
               ),
             ),
           ] else ...[
@@ -516,14 +516,14 @@ class _AddButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(32),
           boxShadow: EddyGlow.accent(c.momentum, intensity: 0.2),
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.add_rounded, color: Colors.white, size: 18),
-            SizedBox(width: 8),
+            Icon(Icons.add_rounded, color: c.onMomentum, size: 18),
+            const SizedBox(width: 8),
             Text('Add habit',
                 style: TextStyle(
-                    color: Colors.white,
+                    color: c.onMomentum,
                     fontWeight: FontWeight.w600,
                     fontSize: 14)),
           ],
@@ -611,9 +611,9 @@ class _AddHabitSheetState extends State<_AddHabitSheet> {
                     borderRadius: BorderRadius.circular(12)),
                 padding: const EdgeInsets.symmetric(vertical: 13),
               ),
-              child: const Text('Add',
+              child: Text('Add',
                   style: TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.w600)),
+                      color: c.onMomentum, fontWeight: FontWeight.w600)),
             ),
           ),
         ],

@@ -59,7 +59,7 @@ class JournalDayScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton(
         onPressed: () => context.push('/journal/entry/new_$dateKey'),
         backgroundColor: c.journal,
-        foregroundColor: Colors.white,
+        foregroundColor: c.onJournal,
         elevation: 4,
         child: const Icon(Icons.add_rounded, size: 28),
       ),
@@ -132,7 +132,7 @@ class _NoteCard extends StatelessWidget {
             Text(time,
                 style: TextStyle(
                     fontSize: 11,
-                    color: c.journal,
+                    color: c.journalText,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.4)),
             if (entry.heading != null && entry.heading!.isNotEmpty) ...[
@@ -218,12 +218,12 @@ class _Chip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 11, color: color),
+          Icon(icon, size: 11, color: c.textFor(color)),
           const SizedBox(width: 4),
           Text(label,
               style: TextStyle(
                   fontSize: 11,
-                  color: color,
+                  color: c.textFor(color),
                   fontWeight: FontWeight.w500)),
         ],
       ),

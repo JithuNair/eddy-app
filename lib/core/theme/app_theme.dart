@@ -25,7 +25,6 @@ class AppTheme {
   static ThemeData get light => _build(Brightness.light, ColorTokens.light);
 
   static ThemeData _build(Brightness brightness, ColorTokens c) {
-    final isDark = brightness == Brightness.dark;
     final base = GoogleFonts.plusJakartaSansTextTheme();
 
     return ThemeData(
@@ -35,9 +34,9 @@ class AppTheme {
       colorScheme: ColorScheme(
         brightness: brightness,
         primary: c.regulate,
-        onPrimary: isDark ? Colors.black : Colors.white,
+        onPrimary: c.onRegulate,
         secondary: c.focus,
-        onSecondary: isDark ? Colors.black : Colors.white,
+        onSecondary: c.onFocus,
         error: const Color(0xFFFF6B6B),
         onError: Colors.white,
         surface: c.surface,

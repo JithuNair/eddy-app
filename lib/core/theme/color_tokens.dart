@@ -23,12 +23,24 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
   final Color remindersSubtle;
   final Color mistBlue;
 
-  /// Unfilled track of progress rings (Focus timer). Must read against the
-  /// page background in both themes.
-  final Color ringTrack;
-
-  /// Label/icon ink drawn on top of pale accent orbs ("TAP").
-  final Color orbLabel;
+  // P0-1 contrast tokens. onX = ink on an accent fill; xText = accent used
+  // as a foreground (text/icons) at full opacity.
+  final Color onRegulate;
+  final Color onFocus;
+  final Color onMomentum;
+  final Color onJournal;
+  final Color onReminders;
+  final Color onLabour;
+  final Color regulateText;
+  final Color focusText;
+  final Color momentumText;
+  final Color journalText;
+  final Color remindersText;
+  final Color labour;
+  final Color labourSubtle;
+  final Color labourAccent;
+  final Color labourText;
+  final Color focusTrack;
 
   const ColorTokens({
     required this.background,
@@ -50,8 +62,22 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     required this.reminders,
     required this.remindersSubtle,
     required this.mistBlue,
-    required this.ringTrack,
-    required this.orbLabel,
+    required this.onRegulate,
+    required this.onFocus,
+    required this.onMomentum,
+    required this.onJournal,
+    required this.onReminders,
+    required this.onLabour,
+    required this.regulateText,
+    required this.focusText,
+    required this.momentumText,
+    required this.journalText,
+    required this.remindersText,
+    required this.labour,
+    required this.labourSubtle,
+    required this.labourAccent,
+    required this.labourText,
+    required this.focusTrack,
   });
 
   static const dark = ColorTokens(
@@ -74,8 +100,22 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     reminders: Color(0xFFF5C877),
     remindersSubtle: Color(0xFF2B2110),
     mistBlue: Color(0xFF7EB6FF),
-    ringTrack: Color(0xFF34446A),
-    orbLabel: Color(0xE6FFFFFF),
+    onRegulate: Color(0xFF0B1220),
+    onFocus: Color(0xFF0B1220),
+    onMomentum: Color(0xFF0B1220),
+    onJournal: Color(0xFF0B1220),
+    onReminders: Color(0xFF0B1220),
+    onLabour: Color(0xFF0B1220),
+    regulateText: Color(0xFF6FD3C0),
+    focusText: Color(0xFFA89BFF),
+    momentumText: Color(0xFFFF8F7A),
+    journalText: Color(0xFF85A8F5),
+    remindersText: Color(0xFFF5C877),
+    labour: Color(0xFFD4A8CF),
+    labourSubtle: Color(0xFF261B2E),
+    labourAccent: Color(0xFFE8B4C8),
+    labourText: Color(0xFFE8B4C8),
+    focusTrack: Color(0xFF3A3470),
   );
 
   static const light = ColorTokens(
@@ -98,9 +138,47 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     reminders: Color(0xFFD9A13B),
     remindersSubtle: Color(0xFFFBF3E0),
     mistBlue: Color(0xFF4F8DFF),
-    ringTrack: Color(0xFFC9D3E6),
-    orbLabel: Color(0xFF162033),
+    onRegulate: Color(0xFF0B1220),
+    onFocus: Color(0xFF0B1220),
+    onMomentum: Color(0xFF0B1220),
+    onJournal: Color(0xFF0B1220),
+    onReminders: Color(0xFF0B1220),
+    onLabour: Color(0xFF0B1220),
+    regulateText: Color(0xFF1C6F61),
+    focusText: Color(0xFF5040C8),
+    momentumText: Color(0xFFA63A28),
+    journalText: Color(0xFF2F5BC8),
+    remindersText: Color(0xFF7A530A),
+    labour: Color(0xFFA678A0),
+    labourSubtle: Color(0xFFF6EDF5),
+    labourAccent: Color(0xFFC98BA8),
+    labourText: Color(0xFF7E5079),
+    focusTrack: Color(0xFFE6E1FD),
   );
+
+  /// Ink for content drawn on top of an accent fill (P0-1 rule 1).
+  /// Falls back to [onRegulate] for unknown colours.
+  Color onFor(Color accent) {
+    if (accent == regulate) return onRegulate;
+    if (accent == focus) return onFocus;
+    if (accent == momentum) return onMomentum;
+    if (accent == journal) return onJournal;
+    if (accent == reminders) return onReminders;
+    if (accent == labour) return onLabour;
+    return onRegulate;
+  }
+
+  /// Foreground (text/icon) version of an accent (P0-1 rule 2).
+  /// Falls back to [textPrimary] for unknown colours.
+  Color textFor(Color accent) {
+    if (accent == regulate) return regulateText;
+    if (accent == focus) return focusText;
+    if (accent == momentum) return momentumText;
+    if (accent == journal) return journalText;
+    if (accent == reminders) return remindersText;
+    if (accent == labour) return labourText;
+    return textPrimary;
+  }
 
   @override
   ColorTokens copyWith({
@@ -111,7 +189,22 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     Color? momentum, Color? momentumSubtle,
     Color? journal, Color? journalSubtle,
     Color? reminders, Color? remindersSubtle, Color? mistBlue,
-    Color? ringTrack, Color? orbLabel,
+    Color? onRegulate,
+    Color? onFocus,
+    Color? onMomentum,
+    Color? onJournal,
+    Color? onReminders,
+    Color? onLabour,
+    Color? regulateText,
+    Color? focusText,
+    Color? momentumText,
+    Color? journalText,
+    Color? remindersText,
+    Color? labour,
+    Color? labourSubtle,
+    Color? labourAccent,
+    Color? labourText,
+    Color? focusTrack,
   }) {
     return ColorTokens(
       background: background ?? this.background,
@@ -133,8 +226,22 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
       reminders: reminders ?? this.reminders,
       remindersSubtle: remindersSubtle ?? this.remindersSubtle,
       mistBlue: mistBlue ?? this.mistBlue,
-      ringTrack: ringTrack ?? this.ringTrack,
-      orbLabel: orbLabel ?? this.orbLabel,
+      onRegulate: onRegulate ?? this.onRegulate,
+      onFocus: onFocus ?? this.onFocus,
+      onMomentum: onMomentum ?? this.onMomentum,
+      onJournal: onJournal ?? this.onJournal,
+      onReminders: onReminders ?? this.onReminders,
+      onLabour: onLabour ?? this.onLabour,
+      regulateText: regulateText ?? this.regulateText,
+      focusText: focusText ?? this.focusText,
+      momentumText: momentumText ?? this.momentumText,
+      journalText: journalText ?? this.journalText,
+      remindersText: remindersText ?? this.remindersText,
+      labour: labour ?? this.labour,
+      labourSubtle: labourSubtle ?? this.labourSubtle,
+      labourAccent: labourAccent ?? this.labourAccent,
+      labourText: labourText ?? this.labourText,
+      focusTrack: focusTrack ?? this.focusTrack,
     );
   }
 
@@ -161,8 +268,22 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
       reminders: Color.lerp(reminders, other.reminders, t)!,
       remindersSubtle: Color.lerp(remindersSubtle, other.remindersSubtle, t)!,
       mistBlue: Color.lerp(mistBlue, other.mistBlue, t)!,
-      ringTrack: Color.lerp(ringTrack, other.ringTrack, t)!,
-      orbLabel: Color.lerp(orbLabel, other.orbLabel, t)!,
+      onRegulate: Color.lerp(onRegulate, other.onRegulate, t)!,
+      onFocus: Color.lerp(onFocus, other.onFocus, t)!,
+      onMomentum: Color.lerp(onMomentum, other.onMomentum, t)!,
+      onJournal: Color.lerp(onJournal, other.onJournal, t)!,
+      onReminders: Color.lerp(onReminders, other.onReminders, t)!,
+      onLabour: Color.lerp(onLabour, other.onLabour, t)!,
+      regulateText: Color.lerp(regulateText, other.regulateText, t)!,
+      focusText: Color.lerp(focusText, other.focusText, t)!,
+      momentumText: Color.lerp(momentumText, other.momentumText, t)!,
+      journalText: Color.lerp(journalText, other.journalText, t)!,
+      remindersText: Color.lerp(remindersText, other.remindersText, t)!,
+      labour: Color.lerp(labour, other.labour, t)!,
+      labourSubtle: Color.lerp(labourSubtle, other.labourSubtle, t)!,
+      labourAccent: Color.lerp(labourAccent, other.labourAccent, t)!,
+      labourText: Color.lerp(labourText, other.labourText, t)!,
+      focusTrack: Color.lerp(focusTrack, other.focusTrack, t)!,
     );
   }
 }

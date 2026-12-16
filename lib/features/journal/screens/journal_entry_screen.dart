@@ -322,7 +322,7 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: Icon(Icons.photo_library_outlined, color: c.journal),
+                leading: Icon(Icons.photo_library_outlined, color: c.journalText),
                 title:
                     Text('Choose from gallery', style: TextStyle(color: c.textPrimary)),
                 onTap: () {
@@ -331,7 +331,7 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
                 },
               ),
               ListTile(
-                leading: Icon(Icons.camera_alt_outlined, color: c.journal),
+                leading: Icon(Icons.camera_alt_outlined, color: c.journalText),
                 title: Text('Take a photo', style: TextStyle(color: c.textPrimary)),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -391,7 +391,7 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
                 onPressed: _save,
                 child: Text('Save',
                     style: TextStyle(
-                        color: c.journal,
+                        color: c.journalText,
                         fontWeight: FontWeight.w700,
                         fontSize: 15)),
               ),
@@ -701,7 +701,7 @@ class _PhotoStrip extends StatelessWidget {
                     style: BorderStyle.solid),
               ),
               child: Icon(Icons.add_photo_alternate_outlined,
-                  color: accentColor, size: 28),
+                  color: c.textFor(accentColor), size: 28),
             ),
           ),
           // Photos
@@ -844,14 +844,14 @@ class _VoiceSection extends StatelessWidget {
               children: [
                 Icon(
                   isRecording ? Icons.stop_rounded : Icons.mic_rounded,
-                  color: isRecording ? Colors.redAccent : accentColor,
+                  color: isRecording ? Colors.redAccent : c.textFor(accentColor),
                   size: 22,
                 ),
                 const SizedBox(width: 10),
                 Text(
                   isRecording ? 'Tap to stop recording' : 'Record voice note',
                   style: TextStyle(
-                      color: isRecording ? Colors.redAccent : accentColor,
+                      color: isRecording ? Colors.redAccent : c.textFor(accentColor),
                       fontWeight: FontWeight.w500,
                       fontSize: 14),
                 ),
@@ -894,7 +894,7 @@ class _VoiceSection extends StatelessWidget {
                           isPlaying
                               ? Icons.pause_rounded
                               : Icons.play_arrow_rounded,
-                          color: accentColor,
+                          color: c.textFor(accentColor),
                           size: 20,
                         ),
                       ),
@@ -1013,7 +1013,7 @@ class _MusicTile extends StatelessWidget {
                   if (hasMusic && musicUrl != null)
                     Text(musicUrl!,
                         style: TextStyle(
-                            color: c.journal,
+                            color: c.journalText,
                             fontSize: 11),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis),
@@ -1035,7 +1035,7 @@ class _MusicTile extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.only(left: 8),
                   child: Icon(Icons.open_in_new_rounded,
-                      color: c.journal, size: 18),
+                      color: c.journalText, size: 18),
                 ),
               ),
             const SizedBox(width: 4),
