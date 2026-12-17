@@ -117,11 +117,27 @@ void main() {
       ),
     );
 
+    final bounds = tester.getRect(todayFinder);
+    for (final edge in [bounds.topLeft + const Offset(1, 1),
+                        bounds.bottomRight - const Offset(1, 1)]) {
+      await tester.tapAt(edge);
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(tester.getSemantics(todayFinder).hint,
+          edge == bounds.topLeft + const Offset(1, 1)
+              ? 'Mark 30 mins of movement not done'
+              : 'Mark 30 mins of movement done');
+    }
+
     // The options node opens the sheet on its own.
     owner.performAction(options.id, SemanticsAction.tap);
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
 
+    for (final label in ['Rename', 'Delete habit']) {
+      expect(tester.getSemantics(find.text(label)).rect.height,
+          greaterThanOrEqualTo(48));
+    }
     handle.dispose();
   });
 }

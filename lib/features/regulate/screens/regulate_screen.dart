@@ -1,6 +1,5 @@
 import '../../../core/motion/reduce_motion.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/color_tokens.dart';
 import '../../../core/theme/eddy_theme.dart';
@@ -371,13 +370,5 @@ class _CardLayout extends StatelessWidget {
         children: [icon, const SizedBox(width: 16), Expanded(child: content)],
       );
     });
-  }
-}
-
-extension on Widget {
-  Widget enter(bool reduceMotion, int delayMs, {bool slide = true}) {
-    if (reduceMotion) return this;
-    final fade = animate().fadeIn(delay: delayMs.ms, duration: 400.ms);
-    return slide ? fade.slideY(begin: 0.04, end: 0) : fade;
   }
 }

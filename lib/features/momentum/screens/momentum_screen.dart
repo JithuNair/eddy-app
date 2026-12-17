@@ -1,5 +1,5 @@
 ﻿import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import '../../../core/motion/reduce_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +15,7 @@ class MomentumScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final reduceMotion = reduceMotionOf(context);
     final allHabits = ref.watch(momentumProvider);
     // Only show non-archived habits on the main Momentum screen.
     // Archived habits are preserved in the Tracker for history review.
@@ -31,7 +32,7 @@ class MomentumScreen extends ConsumerWidget {
               title: 'Momentum',
               subtitle: 'Never miss two days in a row.',
               accentColor: c.momentum,
-            ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.04, end: 0),
+            ).enter(reduceMotion, 0),
             // Tracker entry point
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
@@ -75,7 +76,7 @@ class MomentumScreen extends ConsumerWidget {
                   ),
                 ],
               ),
-            ).animate().fadeIn(delay: 120.ms, duration: 350.ms),
+            ).enter(reduceMotion, 120, slide: false, durationMs: 350),
             const SizedBox(height: 8),
             Expanded(
               child: habits.isEmpty
@@ -87,9 +88,8 @@ class MomentumScreen extends ConsumerWidget {
                       itemBuilder: (context, i) => _HabitCard(
                         habit: habits[i],
                         ref: ref,
-                      ).animate().fadeIn(
-                          delay: Duration(milliseconds: 60 * i),
-                          duration: 350.ms),
+                      ).enter(reduceMotion, 60 * i,
+                          slide: false, durationMs: 350),
                     ),
             ),
           ],
@@ -232,33 +232,31 @@ class _WeekRow extends StatelessWidget {
                 : 'Mark ${habit.name} done',
             onTap: toggle,
             excludeSemantics: true,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('Today',
-                    maxLines: 1,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: done ? c.momentumText : c.textPrimary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        )),
-                const SizedBox(height: 2),
-                Material(
-                  type: MaterialType.transparency,
-                  child: InkResponse(
-                    onTap: toggle,
-                    radius: 26,
-                    child: SizedBox(
-                      width: 48,
-                      height: 48,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkResponse(
+                onTap: toggle,
+                radius: 26,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Today',
+                        maxLines: 1,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: done ? c.momentumText : c.textPrimary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            )),
+                    const SizedBox(height: 2),
+                    SizedBox.square(
+                      dimension: 48,
                       child: Center(
-                        child: _DayDot(
-                            done: done, isToday: true, colors: c),
+                        child: _DayDot(done: done, isToday: true, colors: c),
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           );
         }
@@ -456,7 +454,8 @@ class _OptionTile extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
-      child: Padding(
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [

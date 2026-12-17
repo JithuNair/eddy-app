@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,6 +39,11 @@ void main() async {
   runApp(const ProviderScope(child: EddyApp()));
 }
 
+final _animationsDisabled = StreamProvider<bool>((ref) =>
+    const EventChannel('com.kami.eddy/motion')
+        .receiveBroadcastStream()
+        .cast<bool>());
+
 class EddyApp extends ConsumerWidget {
   const EddyApp({super.key});
 
@@ -45,7 +51,15 @@ class EddyApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
 
+    final disabled = MediaQuery.disableAnimationsOf(context) ||
+        (defaultTargetPlatform == TargetPlatform.android &&
+            ref.watch(_animationsDisabled).asData?.value == true);
     return MaterialApp.router(
+      themeAnimationDuration: disabled ? Duration.zero : kThemeAnimationDuration,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: disabled),
+        child: child!,
+      ),
       title: 'Eddy',
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'motion/reduce_motion.dart';
 import '../features/regulate/screens/regulate_screen.dart';
 import '../features/regulate/screens/physiological_sigh_screen.dart';
 import '../features/regulate/screens/box_breathing_screen.dart';
@@ -103,7 +104,9 @@ CustomTransitionPage<void> _fade(Widget child) {
   return CustomTransitionPage(
     child: child,
     transitionsBuilder: (context, animation, _, child) =>
-        FadeTransition(opacity: animation, child: child),
+        reduceMotionOf(context)
+            ? child
+            : FadeTransition(opacity: animation, child: child),
     transitionDuration: const Duration(milliseconds: 180),
   );
 }

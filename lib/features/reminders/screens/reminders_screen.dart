@@ -610,7 +610,7 @@ class _ReminderEditorState extends State<_ReminderEditor> {
                                   : FontWeight.w400,
                               color: selected
                                   ? c.remindersText
-                                  : c.textMuted)),
+                                  : c.textSecondary)),
                     ),
                   ),
                 ),

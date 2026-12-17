@@ -1,4 +1,5 @@
 // P1-27: Box, Labour and the Regulate ripples honour disableAnimations.
+import 'package:eddy/core/motion/reduce_motion.dart';
 import 'package:eddy/core/theme/color_tokens.dart';
 import 'package:eddy/core/widgets/breathing_orb.dart';
 import 'package:eddy/core/widgets/ripple_circle.dart';
@@ -29,6 +30,22 @@ double _boxSize(WidgetTester tester) => tester
     .width;
 
 void main() {
+  testWidgets('runtime reduced motion cancels delayed card entrances',
+      (tester) async {
+    const card = Text('Card');
+    final home = Builder(
+      builder: (context) => card.enter(reduceMotionOf(context), 400),
+    );
+    await tester.pumpWidget(_app(home, reduceMotion: false));
+    final fades = find.descendant(
+        of: find.byWidget(home), matching: find.byType(FadeTransition));
+    expect(fades, findsOneWidget);
+    await tester.pumpWidget(_app(home, reduceMotion: true));
+    expect(fades, findsNothing);
+    expect(find.byWidget(card), findsOneWidget);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('Box: static square and instant label swaps', (tester) async {
     await tester
         .pumpWidget(_app(const BoxBreathingScreen(), reduceMotion: true));
