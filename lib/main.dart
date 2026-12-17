@@ -9,6 +9,7 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'core/theme/app_theme.dart';
 import 'core/router.dart';
 import 'core/providers/theme_provider.dart';
+import 'features/anchors/services/nfc_coordinator.dart';
 import 'features/reminders/services/notification_service.dart';
 
 void main() async {
@@ -44,17 +45,49 @@ final _animationsDisabled = StreamProvider<bool>((ref) =>
         .receiveBroadcastStream()
         .cast<bool>());
 
-class EddyApp extends ConsumerWidget {
+class EddyApp extends ConsumerStatefulWidget {
   const EddyApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<EddyApp> createState() => _EddyAppState();
+}
+
+class _EddyAppState extends ConsumerState<EddyApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(nfcCoordinatorProvider).start();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(nfcCoordinatorProvider).onResumed();
+    } else if (state == AppLifecycleState.paused) {
+      ref.read(nfcCoordinatorProvider).onPaused();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
 
     final disabled = MediaQuery.disableAnimationsOf(context) ||
         (defaultTargetPlatform == TargetPlatform.android &&
             ref.watch(_animationsDisabled).asData?.value == true);
     return MaterialApp.router(
+      scaffoldMessengerKey: rootScaffoldMessengerKey,
       themeAnimationDuration: disabled ? Duration.zero : kThemeAnimationDuration,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(disableAnimations: disabled),

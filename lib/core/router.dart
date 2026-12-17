@@ -15,9 +15,13 @@ import '../features/journal/screens/journal_screen.dart';
 import '../features/journal/screens/journal_day_screen.dart';
 import '../features/journal/screens/journal_entry_screen.dart';
 import '../features/journal/screens/journal_view_screen.dart';
+import '../features/anchors/screens/anchors_screen.dart';
 import 'widgets/app_shell.dart';
 
+final rootNavigatorKey = GlobalKey<NavigatorState>();
+
 final appRouter = GoRouter(
+  navigatorKey: rootNavigatorKey,
   initialLocation: '/regulate',
   routes: [
     ShellRoute(
@@ -78,6 +82,10 @@ final appRouter = GoRouter(
         GoRoute(
           path: '/journal',
           pageBuilder: (context, state) => _fade(const JournalScreen()),
+        ),
+        GoRoute(
+          path: '/anchors',
+          pageBuilder: (context, state) => _fade(const AnchorsScreen()),
         ),
       ],
     ),

@@ -34,6 +34,7 @@ void main() {
         'onMomentum/momentum': (t.onMomentum, t.momentum),
         'onJournal/journal': (t.onJournal, t.journal),
         'onReminders/reminders': (t.onReminders, t.reminders),
+        'onAnchors/anchors': (t.onAnchors, t.anchors),
         'onLabour/labour': (t.onLabour, t.labour),
       };
       onPairs.forEach((label, pair) {
@@ -48,6 +49,7 @@ void main() {
         'momentumText': (t.momentumText, t.momentumSubtle),
         'journalText': (t.journalText, t.journalSubtle),
         'remindersText': (t.remindersText, t.remindersSubtle),
+        'anchorsText': (t.anchorsText, t.anchorsSubtle),
         'labourText': (t.labourText, t.labourSubtle),
       };
       textTokens.forEach((label, pair) {
@@ -70,12 +72,14 @@ void main() {
 
       test('onFor / textFor map each accent to its token', () {
         expect(t.onFor(t.regulate), t.onRegulate);
+        expect(t.onFor(t.anchors), t.onAnchors);
         expect(t.onFor(t.labour), t.onLabour);
         expect(t.onFor(const Color(0xFF123456)), t.onRegulate);
         expect(t.textFor(t.focus), t.focusText);
         expect(t.textFor(t.momentum), t.momentumText);
         expect(t.textFor(t.journal), t.journalText);
         expect(t.textFor(t.reminders), t.remindersText);
+        expect(t.textFor(t.anchors), t.anchorsText);
         expect(t.textFor(t.labour), t.labourText);
         expect(t.textFor(const Color(0xFF123456)), t.textPrimary);
       });
@@ -85,7 +89,9 @@ void main() {
   test('copyWith and lerp carry the new tokens', () {
     const d = ColorTokens.dark, l = ColorTokens.light;
     expect(d.copyWith(focusTrack: Colors.red).focusTrack, Colors.red);
+    expect(d.copyWith().anchorsText, d.anchorsText);
     expect(d.copyWith().labourText, d.labourText);
+    expect(d.lerp(l, 1).anchorsText, l.anchorsText);
     expect(d.lerp(l, 1).remindersText, l.remindersText);
     expect(d.lerp(l, 0).onLabour, d.onLabour);
   });

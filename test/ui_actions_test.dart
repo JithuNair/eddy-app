@@ -21,7 +21,7 @@ void main() {
         expect((l.last + .05) / (l.first + .05), greaterThanOrEqualTo(4.5));
       }
 
-      for (final a in [c.momentum, c.journal, c.reminders]) {
+      for (final a in [c.momentum, c.journal, c.reminders, c.anchors]) {
         check(a, c.onFor(a));
       }
       for (final a in [
@@ -29,7 +29,8 @@ void main() {
         c.focus,
         c.momentum,
         c.journal,
-        c.reminders
+        c.reminders,
+        c.anchors,
       ]) {
         check(c.textFor(a), c.surface);
       }
@@ -61,13 +62,14 @@ void main() {
                     disableAnimations: true),
                 child: child!)));
         await tester.pumpAndSettle();
-        expect(find.byType(Image), findsNWidgets(5));
+        expect(find.byType(Image), findsNWidgets(6));
         for (final name in [
           'Regulate',
           'Focus',
           'Momentum',
           'Reminders',
-          'Journal'
+          'Journal',
+          'Anchors',
         ]) {
           final target = find.ancestor(
               of: find.text(name), matching: find.byType(InkWell));

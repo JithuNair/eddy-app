@@ -33,6 +33,11 @@ class AppShell extends StatelessWidget {
       assetPath: 'assets/icons/nav/journal.png',
       path: '/journal',
     ),
+    _Tab(
+      label: 'Anchors',
+      assetPath: 'assets/icons/nav/anchors.png',
+      path: '/anchors',
+    ),
   ];
 
   static const _subRoutes = [
@@ -55,7 +60,14 @@ class AppShell extends StatelessWidget {
       !_subRoutes.any((r) => loc.startsWith(r));
 
   Color _activeColor(int index, ColorTokens c) {
-    return [c.regulate, c.focus, c.momentum, c.reminders, c.journal][index];
+    return [
+      c.regulate,
+      c.focus,
+      c.momentum,
+      c.reminders,
+      c.journal,
+      c.anchors,
+    ][index];
   }
 
   @override

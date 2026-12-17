@@ -26,6 +26,8 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
   final Color journalSubtle;
   final Color reminders;
   final Color remindersSubtle;
+  final Color anchors;
+  final Color anchorsSubtle;
   final Color mistBlue;
 
   // P0-1 contrast tokens. onX = ink on an accent fill; xText = accent used
@@ -35,12 +37,14 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
   final Color onMomentum;
   final Color onJournal;
   final Color onReminders;
+  final Color onAnchors;
   final Color onLabour;
   final Color regulateText;
   final Color focusText;
   final Color momentumText;
   final Color journalText;
   final Color remindersText;
+  final Color anchorsText;
   final Color labour;
   final Color labourSubtle;
   final Color labourAccent;
@@ -67,18 +71,22 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     required this.journalSubtle,
     required this.reminders,
     required this.remindersSubtle,
+    required this.anchors,
+    required this.anchorsSubtle,
     required this.mistBlue,
     required this.onRegulate,
     required this.onFocus,
     required this.onMomentum,
     required this.onJournal,
     required this.onReminders,
+    required this.onAnchors,
     required this.onLabour,
     required this.regulateText,
     required this.focusText,
     required this.momentumText,
     required this.journalText,
     required this.remindersText,
+    required this.anchorsText,
     required this.labour,
     required this.labourSubtle,
     required this.labourAccent,
@@ -106,18 +114,22 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     journalSubtle: Color(0xFF101A35),
     reminders: Color(0xFFF5C877),
     remindersSubtle: Color(0xFF2B2110),
+    anchors: Color(0xFF7EB6FF),
+    anchorsSubtle: Color(0xFF10203A),
     mistBlue: Color(0xFF7EB6FF),
     onRegulate: Color(0xFF0B1220),
     onFocus: Color(0xFF0B1220),
     onMomentum: Color(0xFF0B1220),
     onJournal: Color(0xFF0B1220),
     onReminders: Color(0xFF0B1220),
+    onAnchors: Color(0xFF0B1220),
     onLabour: Color(0xFF0B1220),
     regulateText: Color(0xFF6FD3C0),
     focusText: Color(0xFFA89BFF),
     momentumText: Color(0xFFFF8F7A),
     journalText: Color(0xFF85A8F5),
     remindersText: Color(0xFFF5C877),
+    anchorsText: Color(0xFF7EB6FF),
     labour: Color(0xFFD4A8CF),
     labourSubtle: Color(0xFF261B2E),
     labourAccent: Color(0xFFE8B4C8),
@@ -145,18 +157,22 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     journalSubtle: Color(0xFFEAEFFD),
     reminders: Color(0xFFD9A13B),
     remindersSubtle: Color(0xFFFBF3E0),
+    anchors: Color(0xFF4F8DFF),
+    anchorsSubtle: Color(0xFFE8F0FF),
     mistBlue: Color(0xFF4F8DFF),
     onRegulate: Color(0xFF0B1220),
     onFocus: Color(0xFF0B1220),
     onMomentum: Color(0xFF0B1220),
     onJournal: Color(0xFF0B1220),
     onReminders: Color(0xFF0B1220),
+    onAnchors: Color(0xFF0B1220),
     onLabour: Color(0xFF0B1220),
     regulateText: Color(0xFF1C6F61),
     focusText: Color(0xFF5040C8),
     momentumText: Color(0xFFA63A28),
     journalText: Color(0xFF2F5BC8),
     remindersText: Color(0xFF7A530A),
+    anchorsText: Color(0xFF2254B8),
     labour: Color(0xFFA678A0),
     labourSubtle: Color(0xFFF6EDF5),
     labourAccent: Color(0xFFC98BA8),
@@ -172,6 +188,7 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     if (accent == momentum) return onMomentum;
     if (accent == journal) return onJournal;
     if (accent == reminders) return onReminders;
+    if (accent == anchors) return onAnchors;
     if (accent == labour) return onLabour;
     return onRegulate;
   }
@@ -184,6 +201,7 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     if (accent == momentum) return momentumText;
     if (accent == journal) return journalText;
     if (accent == reminders) return remindersText;
+    if (accent == anchors) return anchorsText;
     if (accent == labour) return labourText;
     return textPrimary;
   }
@@ -208,18 +226,20 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
     Color? regulateSubtle, Color? focus, Color? focusSubtle,
     Color? momentum, Color? momentumSubtle,
     Color? journal, Color? journalSubtle,
-    Color? reminders, Color? remindersSubtle, Color? mistBlue,
+    Color? reminders, Color? remindersSubtle, Color? anchors, Color? anchorsSubtle, Color? mistBlue,
     Color? onRegulate,
     Color? onFocus,
     Color? onMomentum,
     Color? onJournal,
     Color? onReminders,
+    Color? onAnchors,
     Color? onLabour,
     Color? regulateText,
     Color? focusText,
     Color? momentumText,
     Color? journalText,
     Color? remindersText,
+    Color? anchorsText,
     Color? labour,
     Color? labourSubtle,
     Color? labourAccent,
@@ -246,18 +266,22 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
       journalSubtle: journalSubtle ?? this.journalSubtle,
       reminders: reminders ?? this.reminders,
       remindersSubtle: remindersSubtle ?? this.remindersSubtle,
+      anchors: anchors ?? this.anchors,
+      anchorsSubtle: anchorsSubtle ?? this.anchorsSubtle,
       mistBlue: mistBlue ?? this.mistBlue,
       onRegulate: onRegulate ?? this.onRegulate,
       onFocus: onFocus ?? this.onFocus,
       onMomentum: onMomentum ?? this.onMomentum,
       onJournal: onJournal ?? this.onJournal,
       onReminders: onReminders ?? this.onReminders,
+      onAnchors: onAnchors ?? this.onAnchors,
       onLabour: onLabour ?? this.onLabour,
       regulateText: regulateText ?? this.regulateText,
       focusText: focusText ?? this.focusText,
       momentumText: momentumText ?? this.momentumText,
       journalText: journalText ?? this.journalText,
       remindersText: remindersText ?? this.remindersText,
+      anchorsText: anchorsText ?? this.anchorsText,
       labour: labour ?? this.labour,
       labourSubtle: labourSubtle ?? this.labourSubtle,
       labourAccent: labourAccent ?? this.labourAccent,
@@ -289,18 +313,22 @@ class ColorTokens extends ThemeExtension<ColorTokens> {
       journalSubtle: Color.lerp(journalSubtle, other.journalSubtle, t)!,
       reminders: Color.lerp(reminders, other.reminders, t)!,
       remindersSubtle: Color.lerp(remindersSubtle, other.remindersSubtle, t)!,
+      anchors: Color.lerp(anchors, other.anchors, t)!,
+      anchorsSubtle: Color.lerp(anchorsSubtle, other.anchorsSubtle, t)!,
       mistBlue: Color.lerp(mistBlue, other.mistBlue, t)!,
       onRegulate: Color.lerp(onRegulate, other.onRegulate, t)!,
       onFocus: Color.lerp(onFocus, other.onFocus, t)!,
       onMomentum: Color.lerp(onMomentum, other.onMomentum, t)!,
       onJournal: Color.lerp(onJournal, other.onJournal, t)!,
       onReminders: Color.lerp(onReminders, other.onReminders, t)!,
+      onAnchors: Color.lerp(onAnchors, other.onAnchors, t)!,
       onLabour: Color.lerp(onLabour, other.onLabour, t)!,
       regulateText: Color.lerp(regulateText, other.regulateText, t)!,
       focusText: Color.lerp(focusText, other.focusText, t)!,
       momentumText: Color.lerp(momentumText, other.momentumText, t)!,
       journalText: Color.lerp(journalText, other.journalText, t)!,
       remindersText: Color.lerp(remindersText, other.remindersText, t)!,
+      anchorsText: Color.lerp(anchorsText, other.anchorsText, t)!,
       labour: Color.lerp(labour, other.labour, t)!,
       labourSubtle: Color.lerp(labourSubtle, other.labourSubtle, t)!,
       labourAccent: Color.lerp(labourAccent, other.labourAccent, t)!,

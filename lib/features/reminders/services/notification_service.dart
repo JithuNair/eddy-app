@@ -191,4 +191,84 @@ class NotificationService {
       await _plugin.cancel(_notifId(r.id, day));
     }
   }
+
+  /// Cancels any active Eddy reminder notifications currently posted in the
+  /// shade and returns the first cancelled title, or `null` if none are active.
+  Future<String?> dismissActiveReminderNotifications() async {
+    try {
+      final active = await _plugin.getActiveNotifications();
+      String? cancelledTitle;
+      for (final n in active) {
+        final isEddyReminderChannel =
+            n.channelId == 'eddy_alarm' || n.channelId == 'eddy_gentle';
+        if (n.id != null && isEddyReminderChannel) {
+          cancelledTitle ??= n.title;
+          await _plugin.cancel(n.id!, tag: n.tag);
+        }
+      }
+      return cancelledTitle;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Schedules a one-shot snooze notification [minutes] from now using exact
+  /// scheduling when permitted, falling back cleanly to inexact.
+  Future<void> scheduleSnooze(String title, int minutes,
+      {bool loud = true}) async {
+    await fireOneShotReminder(
+      title: title,
+      body: 'Snoozed reminder ($minutes min)',
+      delayMinutes: minutes,
+      loud: loud,
+    );
+  }
+
+  /// Fires an immediate notification (`delayMinutes <= 0`) or schedules a
+  /// one-shot notification [delayMinutes] from now.
+  Future<void> fireOneShotReminder({
+    required String title,
+    String? body,
+    int delayMinutes = 0,
+    bool loud = true,
+  }) async {
+    try {
+      if (!_initialized) await init();
+      final id = DateTime.now().millisecondsSinceEpoch & 0x3FFFFFFF;
+      final details = NotificationDetails(
+        android: _details(Reminder(
+          id: 'anchor_$id',
+          title: title,
+          hour: 0,
+          minute: 0,
+          loud: loud,
+        )),
+      );
+      if (delayMinutes <= 0) {
+        await _plugin.show(id, title, body ?? 'Eddy reminder', details);
+        return;
+      }
+      final when =
+          tz.TZDateTime.now(tz.local).add(Duration(minutes: delayMinutes));
+      final exact = await canScheduleExact();
+      Future<void> run(AndroidScheduleMode mode) => _plugin.zonedSchedule(
+            id,
+            title,
+            body ?? 'Eddy reminder',
+            when,
+            details,
+            androidScheduleMode: mode,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime,
+          );
+      try {
+        await run(scheduleModeFor(exactAllowed: exact));
+      } on PlatformException {
+        if (!exact) rethrow;
+        await run(AndroidScheduleMode.inexactAllowWhileIdle);
+      }
+    } catch (_) {
+      // Scheduling/display degraded or failed; never crash anchor execution.
+    }
+  }
 }
