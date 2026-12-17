@@ -394,7 +394,7 @@ class _ReminderCard extends StatelessWidget {
                         style: Theme.of(context)
                             .textTheme
                             .bodySmall
-                            ?.copyWith(color: c.textMuted)),
+                            ?.copyWith(color: c.textSecondary)),
                   ],
                 ),
               ),
@@ -598,7 +598,7 @@ class _ReminderEditorState extends State<_ReminderEditor> {
                       style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: c.textMuted,
+                          color: c.textSecondary,
                           letterSpacing: 1)),
                   const SizedBox(height: 8),
                   Wrap(

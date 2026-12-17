@@ -319,7 +319,7 @@ class _PhysiologicalSighScreenState extends State<PhysiologicalSighScreen>
                       style: Theme.of(context)
                           .textTheme
                           .bodyMedium
-                          ?.copyWith(color: c.textMuted)),
+                          ?.copyWith(color: c.textSecondary)),
                 ],
               ),
             ),
