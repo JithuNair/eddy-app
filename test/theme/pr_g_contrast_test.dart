@@ -125,7 +125,7 @@ void main() {
       });
 
       testWidgets(
-          '2. Regulate Sigh & Box card subtitles contrast & layout ($mode, ${scale}x)',
+          '2. Regulate Sigh, Box & Grounding cards contrast & layout ($mode, ${scale}x)',
           (tester) async {
         await pumpThemed(
           tester,
@@ -135,21 +135,62 @@ void main() {
         );
         expect(tester.takeException(), isNull);
 
-        for (final sub in [
-          'Fastest relief for acute spikes',
-          'Steady, rhythmic reset',
+        for (final cardCopy in [
+          (
+            sub: 'Fastest relief for acute spikes',
+            desc:
+                'Double inhale through nose, long exhale. Offloads CO₂ faster than any other breath pattern.',
+          ),
+          (
+            sub: 'Steady, rhythmic reset',
+            desc:
+                'Inhale 4 · hold 4 · exhale 4 · hold 4. Used by special forces to stay calm under pressure.',
+          ),
+          (
+            sub: 'Anchor to the present moment',
+            desc:
+                '5 things you see · 4 hear · 3 touch · 2 smell · 1 taste. Breaks dissociation fast.',
+          ),
         ]) {
-          final text = tester.widget<Text>(find.text(sub));
-          final fg = text.style!.color!;
-          expect(fg, c.regulateText);
+          final subFinder = find.text(cardCopy.sub);
+          await tester.scrollUntilVisible(subFinder, 150);
+          await tester.pump();
+          expect(tester.takeException(), isNull);
 
-          final restingTint =
-              Color.alphaBlend(c.regulate.withValues(alpha: 0.07), c.surface);
-          final pressedTint = Color.alphaBlend(
-              c.regulate.withValues(alpha: 0.10), c.surfaceElevated);
-          expect(contrast(fg, c.surface), greaterThanOrEqualTo(4.5));
-          expect(contrast(fg, restingTint), greaterThanOrEqualTo(4.5));
-          expect(contrast(fg, pressedTint), greaterThanOrEqualTo(4.5));
+          final subText = tester.widget<Text>(subFinder);
+          final descText = tester.widget<Text>(find.text(cardCopy.desc));
+          final subFg = subText.style!.color!;
+          final descFg = descText.style!.color!;
+          expect(subFg, c.regulateText);
+          expect(descFg, c.textSecondary);
+
+          void checkGradientStops(BoxDecoration decoration) {
+            final gradient = decoration.gradient!;
+            expect(gradient.colors, hasLength(2));
+            for (final stop in gradient.colors) {
+              expect(stop.a, 1.0);
+              expect(contrast(subFg, stop), greaterThanOrEqualTo(4.5));
+              expect(contrast(descFg, stop), greaterThanOrEqualTo(4.5));
+            }
+          }
+
+          final cardFinder = find
+              .ancestor(of: subFinder, matching: find.byType(AnimatedContainer))
+              .first;
+          checkGradientStops(
+            tester.widget<AnimatedContainer>(cardFinder).decoration!
+                as BoxDecoration,
+          );
+
+          final gesture = await tester.press(subFinder);
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          checkGradientStops(
+            tester.widget<AnimatedContainer>(cardFinder).decoration!
+                as BoxDecoration,
+          );
+          await gesture.cancel();
+          await tester.pump();
         }
 
         await tester.pumpWidget(const SizedBox());

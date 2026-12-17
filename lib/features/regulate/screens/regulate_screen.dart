@@ -238,6 +238,7 @@ class _RegulateCardState extends State<_RegulateCard> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final base = _pressed ? c.surfaceElevated : c.surface;
     return GestureDetector(
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) {
@@ -252,13 +253,16 @@ class _RegulateCardState extends State<_RegulateCard> {
           duration: motionDuration(context, const Duration(milliseconds: 150)),
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: _pressed ? c.surfaceElevated : c.surface,
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
+              // Blend before interpolation so EddyGlow.card shadow cannot bleed through.
               colors: [
-                widget.color.withValues(alpha: _pressed ? 0.10 : 0.07),
-                c.surface,
+                Color.alphaBlend(
+                  widget.color.withValues(alpha: _pressed ? 0.10 : 0.07),
+                  base,
+                ),
+                base,
               ],
             ),
             borderRadius: EddyRadius.card,
