@@ -121,6 +121,7 @@ class _LabourCardState extends State<_LabourCard> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final base = _pressed ? c.surfaceElevated : c.surface;
     final warm = c.labour;
     final warmSubtle = c.labourSubtle;
 
@@ -141,9 +142,13 @@ class _LabourCardState extends State<_LabourCard> {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
+              // Blend before interpolation so EddyGlow.card shadow cannot bleed through.
               colors: [
-                warm.withValues(alpha: _pressed ? 0.14 : 0.09),
-                c.surface,
+                Color.alphaBlend(
+                  warm.withValues(alpha: _pressed ? 0.14 : 0.09),
+                  base,
+                ),
+                base,
               ],
             ),
             borderRadius: EddyRadius.card,
@@ -178,7 +183,7 @@ class _LabourCardState extends State<_LabourCard> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 7, vertical: 3),
                       decoration: BoxDecoration(
-                        color: warm.withValues(alpha: 0.12),
+                        color: warmSubtle,
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(
                             color: warm.withValues(alpha: 0.2), width: 0.5),

@@ -197,6 +197,74 @@ void main() {
       });
 
       testWidgets(
+          '2b. Labour Breathing card contrast & layout ($mode, ${scale}x)',
+          (tester) async {
+        await pumpThemed(
+          tester,
+          brightness: brightness,
+          scale: scale,
+          home: const RegulateScreen(),
+        );
+        expect(tester.takeException(), isNull);
+
+        final subFinder = find.text('Breathe through every stage');
+        final descFinder = find.text(
+            'Guided rhythms from early labour to pushing, plus a contraction timer.');
+        final tagFinder = find.text('5 TECHNIQUES');
+
+        await tester.scrollUntilVisible(descFinder, 150);
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+
+        final subFg = tester.widget<Text>(subFinder).style!.color!;
+        final descFg = tester.widget<Text>(descFinder).style!.color!;
+        final tagFg = tester.widget<Text>(tagFinder).style!.color!;
+        expect(subFg, c.labourText);
+        expect(descFg, c.textSecondary);
+        expect(tagFg, c.labourText);
+
+        final cardFinder = find
+            .ancestor(of: subFinder, matching: find.byType(AnimatedContainer))
+            .first;
+        final pillFinder = find
+            .ancestor(of: tagFinder, matching: find.byType(Container))
+            .first;
+
+        void checkCardAndPill() {
+          final cardDeco = tester
+              .widget<AnimatedContainer>(cardFinder)
+              .decoration! as BoxDecoration;
+          final gradient = cardDeco.gradient!;
+          expect(gradient.colors, hasLength(2));
+
+          final pillDeco =
+              tester.widget<Container>(pillFinder).decoration! as BoxDecoration;
+          final pillFill = pillDeco.color ?? Colors.transparent;
+
+          for (final stop in gradient.colors) {
+            expect(stop.a, 1.0);
+            expect(contrast(subFg, stop), greaterThanOrEqualTo(4.5));
+            expect(contrast(descFg, stop), greaterThanOrEqualTo(4.5));
+
+            final effectivePillBg = Color.alphaBlend(pillFill, stop);
+            expect(effectivePillBg.a, 1.0);
+            expect(contrast(tagFg, effectivePillBg), greaterThanOrEqualTo(4.5));
+          }
+        }
+
+        checkCardAndPill();
+
+        final gesture = await tester.press(subFinder);
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        checkCardAndPill();
+        await gesture.cancel();
+        await tester.pump();
+
+        await tester.pumpWidget(const SizedBox());
+      });
+
+      testWidgets(
           '3. Labour contraction history duration & average contrast & layout ($mode, ${scale}x)',
           (tester) async {
         final store = MemoryContractionStore(ContractionLog(items: [
