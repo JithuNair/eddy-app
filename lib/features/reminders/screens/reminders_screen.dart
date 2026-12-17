@@ -65,6 +65,8 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen>
         ) ??
         ReminderBanner.none;
     _reportShown(banner);
+    final compact = banner != ReminderBanner.none &&
+        MediaQuery.textScalerOf(context).scale(14) > 21;
 
     return EddyScaffold(
       accentColor: c.reminders,
@@ -72,56 +74,82 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            EddyHeader(
-              title: 'Reminders',
-              subtitle: 'Meds, water, whatever your brain won\'t hold onto.',
-              accentColor: c.reminders,
-            ).enter(reduceMotion, 0),
-            if (banner != ReminderBanner.none && reminders.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                child: ReminderPermissionBanner(
-                  banner: banner,
-                  onPrimary: () {
-                    final n = ref.read(reminderPermissionProvider.notifier);
-                    banner == ReminderBanner.notificationsOff
-                        ? n.turnOnNotifications()
-                        : n.allowExact();
-                  },
-                  onDismiss: banner == ReminderBanner.exactOff
-                      ? () => ref
-                          .read(reminderPermissionProvider.notifier)
-                          .dismissExact()
-                      : null,
+            Expanded(
+              child: CustomScrollView(
+                physics: const BouncingScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: EddyHeader(
+                      padding: EdgeInsets.fromLTRB(24, compact ? 8 : 36, 24, 0),
+                      title: 'Reminders',
+                      subtitle:
+                          'Meds, water, whatever your brain won\'t hold onto.',
+                      accentColor: c.reminders,
+                    ).enter(reduceMotion, 0),
+                  ),
+                  if (banner != ReminderBanner.none)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding:
+                            EdgeInsets.fromLTRB(24, compact ? 8 : 16, 24, 0),
+                        child: ReminderPermissionBanner(
+                          banner: banner,
+                          onPrimary: () {
+                            final n =
+                                ref.read(reminderPermissionProvider.notifier);
+                            banner == ReminderBanner.notificationsOff
+                                ? n.turnOnNotifications()
+                                : n.allowExact();
+                          },
+                          onDismiss: banner == ReminderBanner.exactOff
+                              ? () => ref
+                                  .read(reminderPermissionProvider.notifier)
+                                  .dismissExact()
+                              : null,
+                        ),
+                      ),
+                    ),
+                  if (reminders.isEmpty)
+                    const SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: EddyEmptyState(
+                            section: 'reminders',
+                            title: 'No reminders yet',
+                            hint: 'Tap + to set your first one.'))
+                  else
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(24, compact ? 8 : 24, 24, 8),
+                      sliver: SliverList.separated(
+                        itemCount: reminders.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 12),
+                        itemBuilder: (context, i) => _ReminderCard(
+                          reminder: reminders[i],
+                          colors: c,
+                          onToggle: () => ref
+                              .read(remindersProvider.notifier)
+                              .toggle(reminders[i].id),
+                          onTap: () => _showEditor(context, reminders[i]),
+                          onDelete: () => _delete(reminders[i]),
+                        ).enter(reduceMotion, 60 * i, durationMs: 350),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            // Reserve the button's actual height outside the scroll viewport.
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: EddyExtendedFab(
+                  label: 'Add reminder',
+                  onPressed: () => _showEditor(context, null),
+                  accent: c.reminders,
                 ),
               ),
-            Expanded(
-              child: reminders.isEmpty
-                  ? const EddyEmptyState(section: 'reminders', title: 'No reminders yet',
-                      hint: 'Tap + to set your first one.')
-                  : ListView.separated(
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 100),
-                      itemCount: reminders.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
-                      itemBuilder: (context, i) => _ReminderCard(
-                        reminder: reminders[i],
-                        colors: c,
-                        onToggle: () => ref
-                            .read(remindersProvider.notifier)
-                            .toggle(reminders[i].id),
-                        onTap: () => _showEditor(context, reminders[i]),
-                        onDelete: () => _delete(reminders[i]),
-                      ).enter(reduceMotion, 60 * i, durationMs: 350),
-                    ),
             ),
           ],
         ),
-      ),
-      floatingActionButton: EddyExtendedFab(
-        label: 'Add reminder',
-        onPressed: () => _showEditor(context, null),
-        accent: c.reminders,
       ),
     );
   }

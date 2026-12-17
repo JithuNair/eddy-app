@@ -41,8 +41,10 @@ class FakeRemindersNotifier extends StateNotifier<List<Reminder>>
       ];
 
   @override
-  Future<void> toggle(String id) async => update(
-      state.firstWhere((r) => r.id == id).copyWith(enabled: false));
+  Future<void> toggle(String id) async {
+    final reminder = state.firstWhere((r) => r.id == id);
+    await update(reminder.copyWith(enabled: !reminder.enabled));
+  }
 
   @override
   Future<void> remove(String id) async =>
@@ -59,6 +61,56 @@ class FakeRemindersNotifier extends StateNotifier<List<Reminder>>
 }
 
 void main() {
+  testWidgets('denied permission leaves the last switch independently tappable',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        reminderPermissionPlatformProvider
+            .overrideWithValue(FakePlatform(notifications: false)),
+        reminderPrefsProvider.overrideWithValue(MemoryPrefs()),
+        reminderAnalyticsProvider.overrideWithValue((_, __) {}),
+        remindersProvider.overrideWith((ref) => FakeRemindersNotifier(const [
+              Reminder(
+                  id: 'r',
+                  title: 'FQC',
+                  hour: 10,
+                  minute: 25,
+                  weekdays: [2, 4, 6, 7]),
+            ])),
+      ],
+      child: MaterialApp(
+        theme: ThemeData(extensions: const [ColorTokens.light]),
+        home: Builder(
+            builder: (context) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                      textScaler: const TextScaler.linear(2),
+                      disableAnimations: true),
+                  child: const Padding(
+                    padding: EdgeInsets.only(top: 44, bottom: 112),
+                    child: RemindersScreen(),
+                  ),
+                )),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Turn on'), 150);
+    final toggle = find.byType(Switch);
+    final fab = find.byType(FloatingActionButton);
+    await tester.scrollUntilVisible(toggle, 150);
+    await tester.pumpAndSettle();
+    final rect = tester.getRect(toggle);
+    expect(rect.shortestSide, greaterThanOrEqualTo(48));
+    expect(rect.bottom, lessThan(tester.getRect(fab).top));
+    await tester.tapAt(rect.bottomCenter - const Offset(0, 4));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(toggle).value, isFalse);
+    expect(find.text('Turn on', skipOffstage: false), findsNothing);
+    expect(find.text('New reminder'), findsNothing);
+  });
+
   testWidgets(
       'card semantics follow the card when the banner appears after the '
       'edit sheet closes (QC F1)', (tester) async {
@@ -66,7 +118,6 @@ void main() {
     tester.view.physicalSize = const Size(1080, 4800);
     tester.view.devicePixelRatio = 2.625;
     addTearDown(tester.view.reset);
-
 
     final platform = FakePlatform(exact: false);
     final prefs = MemoryPrefs()
@@ -110,8 +161,7 @@ void main() {
     final painted = tester.getRect(card);
     final sem = globalSemanticsRect(tester.getSemantics(card), 2.625);
     final banner = globalSemanticsRect(
-        tester.getSemantics(find.text('Reminders might arrive late')),
-        2.625);
+        tester.getSemantics(find.text('Reminders might arrive late')), 2.625);
     expect(sem.top, closeTo(painted.top, 40),
         reason: 'semantics rect $sem vs painted $painted');
     expect(sem.overlaps(banner), isFalse,
@@ -126,7 +176,6 @@ void main() {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.625;
     addTearDown(tester.view.reset);
-
 
     final platform = FakePlatform(exact: false);
     final prefs = MemoryPrefs()
@@ -169,8 +218,7 @@ void main() {
 
     final sem = globalSemanticsRect(tester.getSemantics(card), 2.625);
     final banner = globalSemanticsRect(
-        tester.getSemantics(find.text('Reminders might arrive late')),
-        2.625);
+        tester.getSemantics(find.text('Reminders might arrive late')), 2.625);
     expect(sem.top, closeTo(painted.top, 40),
         reason: 'semantics rect $sem vs painted $painted');
     expect(sem.overlaps(banner), isFalse,
